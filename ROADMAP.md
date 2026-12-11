@@ -3,10 +3,14 @@
 Follow DSwithBappy’s course order as the backbone, insert prerequisites where needed, and audit anything the original syllabus leaves uncovered. Do not restart completed lessons.
 
 ## Current checkpoint
-Completed: Chatbot Parts 1–9 through Tool calling, ReAct loop, RAG in LangGraph (Part 8), Human-in-the-Loop (Part 9 / `#28`), Persistence (`#26` redo), and Streaming (`#27` refresh). Active next: build an **integrated resume-worthy portfolio project** combining all studied concepts and **deploy it** (Videos 22–23: Docker, GitHub Actions, AWS, Render).
+**Completed:** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), and Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**).
+
+**Active next:** **Chapter `32` — Subgraphs & State Boundaries (`#29`)**, followed by **Chapter `33` — `Send` / Dynamic Map-Reduce (`#30`)**.
+
+*(Chapters `26–29` — Docker/AWS/CI, Render, FastAPI+PostgreSQL, TripMate — are intentionally deferred for later.)*
 
 ## Original 18-topic checklist
-13 of 18 original topics are complete (with `#33` core tracing done and `#34` separate threads done). This is not completion of the larger combined roadmap.
+`13/18` original topics are fully complete (`#33` core tracing done; `#34` isolated threads done). This is distinct from the 54-chapter expanded roadmap.
 
 | Original topic | Scope | Status |
 | --- | --- | --- |
@@ -21,30 +25,36 @@ Completed: Chatbot Parts 1–9 through Tool calling, ReAct loop, RAG in LangGrap
 | 26 | Persistence and checkpointers | Complete (redone hands-on) |
 | 27 | Streaming | Complete (refreshed hands-on) |
 | 28 | Human-in-the-loop | Complete |
-| 29 | Subgraphs | Planned |
-| 30 | Send / map-reduce | Planned |
+| 29 | Subgraphs | Next (Ch. 32) |
+| 30 | Send / map-reduce | Planned (Ch. 33) |
 | 31 | Tool calling as a graph | Complete |
 | 32 | ReAct from scratch | Complete |
-| 33 | LangSmith observability | Core tracing complete; full evaluation pending |
-| 34 | Memory across threads | Separate threads done; shared long-term memory planned |
-| 35 | Recruitment capstone | Planned |
+| 33 | LangSmith observability | Core tracing complete; hosted eval pending (Ch. 40) |
+| 34 | Memory across threads | Isolated threads done; shared long-term memory planned (Ch. 39) |
+| 35 | Recruitment capstone | Planned (Ch. 54) |
 
-## Immediate learning order
-1. **Now:** Build one real resume-worthy end-to-end project combining RAG, tools, SQLite persistence, streaming, multi-thread management, LangSmith tracing, and HITL (Chapter 25).
-2. **Next:** Deploy the integrated project (Videos 22–23: Docker, GitHub Actions, AWS, Render).
-3. **Remaining Core LangGraph:** `#29` Subgraphs, `#30` `Send`/map-reduce, `#34` shared long-term memory (`user_id` / store).
-4. **Backend, MCP, Guardrails & Multi-Agent:** FastAPI + PostgreSQL, MCP fundamentals & integration, Guardrails, Supervisor/multi-agent orchestration.
-5. **Production & Capstone:** Systematic AI evaluation (hosted LangSmith eval), harness/production loops & ops, `#35` Recruitment Capstone, then optional extensions.
+## Active learning order ahead
+1. **Now — Chapter `32`:** Subgraphs & State Boundaries (`#29`)
+2. **Chapter `33`:** `Send` / Dynamic Map-Reduce (Orchestrator–Worker) (`#30`)
+3. **Chapter `35`:** Guardrails & Action Constraints
+4. **Chapter `36`:** Supervisor & Multi-Agent Orchestration
+5. **Chapter `39`:** Shared Long-Term Memory across Threads *(closes `#34`)*
+6. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
+7. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
 
-## Later playlist and original-syllabus coverage
-FastAPI/PostgreSQL and project architecture; TripMate; MCP fundamentals and application; subgraphs; Send/map-reduce; AgentWriter; guardrails; supervisor patterns; harness/loop engineering; long-term memory; full evaluation experiments; gateways; Corrective RAG; Self-RAG; further project/deployment studies; agentic RAG; FDE delivery; CloudOps; GraphRAG; multimodal RAG; production RAG; voice/vision; Bedrock; production operations; recruitment capstone.
+## Intentionally deferred chapters (for later)
+- **Chapters `26–29`:** Docker/AWS/CI, Render, FastAPI + PostgreSQL, TripMate project study
+- **Chapter `34`:** AgentWriter project study
+- **Chapters `37–38`:** Harness engineering & production loop engineering
+- **Chapter `41`:** LLM gateways and usage controls
+- **Chapters `42–53`:** Advanced RAG (Corrective, Self-Reflective, Agentic, GraphRAG, Multimodal, Production RAG) and Cloud/Multimodal project studies
 
 Project videos are architecture studies plus focused implementations. Repeated scaffolding is reviewed briefly. A project is not marked complete merely because a related library was mentioned.
 
 ## Course and timestamp policy
 [DSwithBappy course playlist](https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB)
 
-Verified individual video links start at 00:00. Fine-grained timestamps are added only when verified against the actual transcript/video. Several original attachments have no timestamps; their chapter pages link to the course and explicitly mark exact timestamps unverified. No estimated timestamp is presented as evidence.
+Verified individual video links start at `00:00`. Fine-grained timestamps are added only when verified against the actual transcript/video. Chapters without verified video timestamps link to the course playlist and explicitly note that exact timestamps are unverified. No estimated timestamp is presented as evidence.
 
 ## Recruitment capstone
 Requirements → draft/refine job description → human approval → posting → application monitoring → assist shortlisting → interview scheduling → offer drafting → renegotiation. Consequential hiring decisions and external actions require deliberate human and authorization boundaries.

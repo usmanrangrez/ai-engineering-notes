@@ -12,7 +12,7 @@ An **LLM**, or large language model, generates responses from supplied input. An
 4. Read the historical lab receipt and its mistakes. These are real learning evidence, not an output template you must reproduce exactly.
 5. Try the exercises, then open the self-check answer. Be able to explain the mechanism before advancing.
 
-**Read** marks a topic studied in the original learner's course record; it does not mean you personally completed it. **Planned** pages are outlines, not finished lessons. There are 20 teaching chapters available now; tools, RAG, approval, deployment, and later projects remain planned. The 54 notes chapters are not the playlist's video numbers or the original 18-topic syllabus.
+**Ready to study** (`Read`) marks a chapter written with full explanations, mental models, and evidence from the learner's course record; it does not mean you personally completed it. **Planned** pages are outlines, not finished lessons. **27 study chapters** are ready now (`01–25` covering Python, LangGraph, Persistence, Streaming, Tools, ReAct, RAG, Human-in-the-Loop, and the live DevGuard project, plus `30–31` covering MCP); deployment (`26–29`), Subgraphs (`32`), `Send` (`33`), Guardrails (`35`), Supervisor (`36`), Long-Term Memory (`39`), Evaluation (`40`), and later extensions remain planned. The 54 notes chapters are distinct from the playlist's video numbers and the original 18-topic syllabus.
 
 ## Set up an isolated learning project
 A **virtual environment** keeps a project's Python dependencies separate. A **package manager** installs those dependencies. These labs use uv, which also runs scripts in the project's environment. Install uv using its [official installation guide](https://docs.astral.sh/uv/getting-started/installation/) if needed.
@@ -97,4 +97,4 @@ Start with [Async Python](chapters/01-async-python.html), then [Pydantic contrac
 - [LangGraph graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
 - [ChatGroq integration](https://docs.langchain.com/oss/python/integrations/chat/groq)
 
-Facts last checked: 2026-11-22.
+Facts last checked: 2026-12-11.

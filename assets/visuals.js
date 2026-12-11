@@ -560,6 +560,238 @@
     render();
   }
 
+  /* 12. DevGuard Full-Stack Architecture Walkthrough (Ch 25) */
+  function mountDevGuardArchitecture(root) {
+    const steps = [
+      {
+        tab: '1. Submit PR',
+        actor: 'React UI → FastAPI',
+        badge: 'POST /review',
+        color: 'var(--accent)',
+        leftTitle: 'Request enters backend',
+        leftBody: 'PR diff + repo metadata + thread_id sent from React to FastAPI SSE endpoint.',
+        rightTitle: 'LangGraph initializes state',
+        rightBody: 'Pydantic validates payload; SqliteSaver creates initial checkpoint under thread_id.',
+        foot: '<strong>Step 1 — Typed entry:</strong> React never calls the LLM directly. FastAPI validates the request with Pydantic and starts a checkpointed LangGraph run.'
+      },
+      {
+        tab: '2. Parallel Audits',
+        actor: 'LangGraph Fan-Out',
+        badge: '2 parallel branches',
+        color: 'var(--v-ok)',
+        leftTitle: 'Branch A: Security Audit',
+        leftBody: 'Scans diff for secrets, injection risks, and auth issues → writes security_findings.',
+        rightTitle: 'Branch B: Policy RAG Audit',
+        rightBody: 'Retrieves internal engineering policy chunks → writes policy_findings with citations.',
+        foot: '<strong>Step 2 — Parallel fan-out &amp; join:</strong> Both branches run concurrently into separate/reducer-backed keys, cutting latency without concurrent-write collisions.'
+      },
+      {
+        tab: '3. SSE + HITL Pause',
+        actor: 'FastAPI SSE + interrupt()',
+        badge: 'PAUSED in SQLite',
+        color: 'var(--v-warn)',
+        leftTitle: 'Live progress via SSE',
+        leftBody: 'Tokens and node status stream to React as synthesis prepares the review decision.',
+        rightTitle: 'interrupt(payload) checkpoints',
+        rightBody: 'Graph pauses before final action; SqliteSaver saves state so HTTP request can close cleanly.',
+        foot: '<strong>Step 3 — Durable pause:</strong> No Python thread stays blocked waiting for a human. The pending review survives browser reloads and server restarts.'
+      },
+      {
+        tab: '4. Human Resume',
+        actor: 'Reviewer → Command(resume)',
+        badge: 'Approve / Edit / Reject',
+        color: 'var(--v-ok)',
+        leftTitle: 'POST /resume with thread_id',
+        leftBody: 'Engineer clicks Approve, Edit, or Reject in React; FastAPI passes Command(resume=decision).',
+        rightTitle: 'Final output persisted',
+        rightBody: 'LangGraph loads SQLite checkpoint, completes post-approval step, and streams final verdict.',
+        foot: '<strong>Step 4 — Auditable completion:</strong> Human judgment gates the final output while SQLite preserves the complete thread history.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const s = steps[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="DevGuard workflow steps">${steps.map((st, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(st.tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-card-head"><span>${esc(s.leftTitle)}</span><span class="v-meta">${esc(s.actor)}</span></div><div style="margin-top:6px">${esc(s.leftBody)}</div></div>
+          <div class="v-card" style="border-color:${s.color}"><div class="v-card-head"><span style="color:${s.color}">${esc(s.rightTitle)}</span><span class="v-mono v-muted">Step ${cur + 1}/4</span></div><div style="margin-top:6px">${esc(s.rightBody)}</div></div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(steps.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 13. MCP Host / Client / Server Handshake Walkthrough (Ch 30) */
+  function mountMcpArchitecture(root) {
+    const steps = [
+      {
+        tab: '1. initialize',
+        wire: 'Host/Client → MCP Server: JSON-RPC initialize',
+        resp: 'MCP Server → Client: protocolVersion + capabilities { tools: {} }',
+        owner: 'Python MCP Client ↔ MCP Server (LLM not involved)',
+        color: 'var(--accent)',
+        foot: '<strong>Step 1 — Protocol handshake:</strong> Before any prompt runs, the MCP Client opens the transport (<code>stdio</code> or <code>Streamable HTTP</code>) and negotiates capabilities.'
+      },
+      {
+        tab: '2. list_tools',
+        wire: 'Client → MCP Server: tools/list',
+        resp: 'Server → Client: [ { name: "fetch", inputSchema: {...} }, { name: "process", inputSchema: {...} } ]',
+        owner: 'MCPAdapter converts schemas → LangChain StructuredTool[]',
+        color: 'var(--v-ok)',
+        foot: '<strong>Step 2 — Dynamic discovery:</strong> The Host never hardcodes remote function signatures; <code>MCPAdapter.get_tools()</code> turns server schemas into standard LangChain tools.'
+      },
+      {
+        tab: '3. LLM chooses tool',
+        wire: 'Host → LLM: messages + bound tool JSON schemas',
+        resp: 'LLM → Host: AIMessage(tool_calls=[{ name: "fetch", args: { query: "MCPAdapter" } }])',
+        owner: 'LLM proposes arguments only — it NEVER touches the MCP server',
+        color: 'var(--v-alt)',
+        foot: '<strong>Step 3 — Strict separation:</strong> The LLM sees ordinary JSON tool schemas and emits a structured tool request. Your Host stays in full control of execution.'
+      },
+      {
+        tab: '4. call_tool & return',
+        wire: 'Client → MCP Server: tools/call { name: "fetch", arguments: { query: "MCPAdapter" } }',
+        resp: 'Server → Client → LangGraph: ToolMessage(content="Fetched result for: MCPAdapter")',
+        owner: 'MCP Server executes real I/O; Host appends ToolMessage to state',
+        color: 'var(--v-ok)',
+        foot: '<strong>Step 4 — Execution &amp; observation:</strong> The MCP Server runs the capability and returns JSON-RPC content; LangGraph wraps it as a <code>ToolMessage</code> for the next LLM turn.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const s = steps[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="MCP handshake steps">${steps.map((st, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(st.tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-meta">JSON-RPC 2.0 · illustrative trace</span>
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-stack">
+          <div class="v-card"><div class="v-card-head"><span>Who acts in this frame</span><span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.owner)}</span></div></div>
+          <div class="v-grid">
+            <div class="v-card"><div class="v-meta">Outbound request</div><div class="v-mono" style="margin-top:6px">${esc(s.wire)}</div></div>
+            <div class="v-card" style="border-color:${s.color}"><div class="v-meta">Response / state effect</div><div class="v-mono" style="margin-top:6px;color:${s.color}">${esc(s.resp)}</div></div>
+          </div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(steps.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 14. MCP Transports Comparison (Ch 30) */
+  function mountMcpTransports(root) {
+    const modes = [
+      {
+        tab: 'stdio (Local Subprocess)',
+        wire: 'Host spawns child process → pipes stdin / stdout',
+        example: 'uv run python server.py (or uvx duckduckgo-mcp-server)',
+        pros: 'Zero network ports, ideal for local CLI/filesystem tools & single-user dev workflows.',
+        risk: 'Never print() debug logs to stdout — it corrupts JSON-RPC framing (use stderr).',
+        color: 'var(--accent)',
+        foot: '<strong>Verified in Ch-1 &amp; Ch-3:</strong> Local <code>FastMCP</code> stdio server (<code>fetch</code>, <code>process</code>) and community <code>uvx duckduckgo-mcp-server</code>.'
+      },
+      {
+        tab: 'Streamable HTTP (Networked)',
+        wire: 'Client sends HTTP POST /mcp (optional SSE stream)',
+        example: 'http://127.0.0.1:8000/mcp or https://docs.langchain.com/mcp',
+        pros: 'Shared across many clients, cloud-hostable, inspectable with standard HTTP tools & MCP Inspector.',
+        risk: 'Requires explicit auth headers, timeouts, and resilient handling of remote errors/rate limits.',
+        color: 'var(--v-ok)',
+        foot: '<strong>Verified in Ch-2 &amp; Ch-3:</strong> Local <code>transport="streamable-http"</code> tested in MCP Inspector + live remote <code>https://docs.langchain.com/mcp</code> (3 docs tools).'
+      },
+      {
+        tab: 'Multi-Server MCPAdapter',
+        wire: 'One MCPAdapter({"mcpServers": {...}}) config dict',
+        example: 'local_stdio (2 tools) + local_http (2 tools) → 4 StructuredTools',
+        pros: 'Agent code stays identical regardless of whether each server runs over stdio or HTTPS.',
+        risk: 'Avoid archived langchain-mcp-adapters; use official langchain[mcp] (from langchain.mcp import MCPAdapter).',
+        color: 'var(--v-alt)',
+        foot: '<strong>Verified in Ch-2:</strong> Combined <code>stdio</code> + <code>streamable_http</code> in one <code>MCPAdapter</code> returning 4 <code>StructuredTool</code>s and executing a live <code>POST /mcp</code> call.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const m = modes[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="MCP transport modes">${modes.map((md, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(md.tab)}</button>`).join('')}</div>
+          <div class="v-tabs"><span class="v-meta">Select transport</span></div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card" style="border-color:${m.color}">
+            <div class="v-meta">Wire mechanism</div>
+            <div class="v-mono" style="margin-top:6px;color:${m.color}">${esc(m.wire)}</div>
+            <div class="v-meta" style="margin-top:10px">Observed endpoint / command</div>
+            <div class="v-mono" style="margin-top:4px">${esc(m.example)}</div>
+          </div>
+          <div class="v-card">
+            <div class="v-meta">Strength</div>
+            <div style="margin-top:6px">${esc(m.pros)}</div>
+            <div class="v-meta" style="margin-top:10px;color:var(--v-warn)">Key gotcha / rule</div>
+            <div style="margin-top:4px">${esc(m.risk)}</div>
+          </div>
+        </div>
+        <div class="v-foot">${m.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+    }
+    render();
+  }
+
+  /* 15. MCP + LangGraph Command & HITL Trace (Ch 31) */
+  function mountMcpLangGraphCommand(root) {
+    let branch = 'safe';
+    let cur = 0;
+    const flows = {
+      safe: [
+        { tab: '1. ask_model', node: 'ask_model (async)', out: 'Command(update={"messages": [AIMessage(docs_search)]}, goto="mcp_tools")', badge: 'Read-only MCP tool', color: 'var(--v-ok)', foot: '<strong>Safe route:</strong> <code>docs_search</code> is not in <code>SENSITIVE_TOOLS</code>, so <code>ask_model</code> updates state and routes straight to <code>mcp_tools</code>.' },
+        { tab: '2. mcp_tools', node: 'ToolNode(mcp_tools)', out: 'await MCPAdapter → POST https://docs.langchain.com/mcp → ToolMessage(docs)', badge: '0 pauses', color: 'var(--accent)', foot: '<strong>Async MCP call:</strong> <code>ToolNode</code> executes the remote MCP tool asynchronously and appends the resulting <code>ToolMessage</code>.' },
+        { tab: '3. ask_model → END', node: 'ask_model (async)', out: 'Command(update={"messages": [AIMessage(final_answer)]}, goto="__end__")', badge: 'Complete', color: 'var(--v-ok)', foot: '<strong>Clean finish:</strong> Model reads the MCP <code>ToolMessage</code>, answers the user, and exits via <code>goto="__end__"</code>.' }
+      ],
+      sensitive: [
+        { tab: '1. ask_model', node: 'ask_model (async)', out: 'Command(update={"messages": [AIMessage(process)]}, goto="gate_sensitive")', badge: 'Sensitive MCP tool', color: 'var(--v-warn)', foot: '<strong>Surgical gating:</strong> <code>process</code> is in <code>SENSITIVE_TOOLS</code>, so <code>Command</code> diverts execution to <code>gate_sensitive</code> before any MCP I/O runs.' },
+        { tab: '2. gate_sensitive', node: 'interrupt(payload)', out: 'PAUSED in checkpointer → UI displays pending_tool_calls for human review', badge: 'PAUSED', color: 'var(--v-warn)', foot: '<strong>Host-enforced HITL:</strong> Even if the MCP server has no approval prompt of its own, your LangGraph Host pauses safely before calling it.' },
+        { tab: '3. Resume → mcp_tools', node: 'Command(resume={"action":"approve"})', out: 'gate_sensitive → Command(goto="mcp_tools") → ToolMessage → ask_model → END', badge: 'Approved & executed', color: 'var(--v-ok)', foot: '<strong>Resume cleanly:</strong> On Approve, <code>gate_sensitive</code> routes to <code>mcp_tools</code>; on Reject, it skips the MCP call and routes back to <code>ask_model</code>.' }
+      ]
+    };
+    function render() {
+      const steps = flows[branch];
+      const s = steps[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Select tool risk path">
+            <button type="button" class="v-btn ${branch === 'safe' ? 'active' : ''}" aria-pressed="${branch === 'safe'}" data-b="safe">Safe MCP tool (docs)</button>
+            <button type="button" class="v-btn ${branch === 'sensitive' ? 'active' : ''}" aria-pressed="${branch === 'sensitive'}" data-b="sensitive">Sensitive MCP tool (HITL)</button>
+          </div>
+          <div class="v-tabs" role="group" aria-label="Execution steps">
+            ${steps.map((st, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(st.tab)}</button>`).join('')}
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-card-head"><span>Active node</span><span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span></div><div class="v-mono" style="margin-top:6px">${esc(s.node)}</div></div>
+          <div class="v-card" style="border-color:${s.color}"><div class="v-meta">Command / state transition (illustrative)</div><div class="v-mono" style="margin-top:6px;color:${s.color}">${esc(s.out)}</div></div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-b]').forEach(b => b.addEventListener('click', () => { branch = b.dataset.b; cur = 0; render(); }));
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+    }
+    render();
+  }
+
   const registry = {
     'rag-embedding-plot': mountEmbeddingPlot,
     'rag-two-table-retriever': mountTwoTableRetriever,
@@ -571,7 +803,11 @@
     'hitl-vs-input': mountHitlVsInput,
     'hitl-pause-resume': mountHitlPauseResume,
     'tool-calling-protocol': mountToolCallingProtocol,
-    'react-loop-trace': mountReactLoopTrace
+    'react-loop-trace': mountReactLoopTrace,
+    'devguard-architecture': mountDevGuardArchitecture,
+    'mcp-architecture': mountMcpArchitecture,
+    'mcp-transports': mountMcpTransports,
+    'mcp-langgraph-command': mountMcpLangGraphCommand
   };
 
   document.querySelectorAll('.visual-box[data-visual]').forEach(el => {

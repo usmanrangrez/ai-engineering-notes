@@ -1,6 +1,6 @@
 # AI Engineering Notes
 
-A public teaching site for Python, LangGraph and production-oriented AI engineering. Twenty available chapters explain definitions, mental models, small code steps, runnable examples and self-check exercises for readers learning the topic for the first time. Based on DSwithBappy’s course and guided support-ticket labs. Explanations are original; receipts are sanitized historical learner outputs.
+A public study handbook for Python, LangGraph, RAG, Human-in-the-Loop, MCP, and production-oriented AI engineering. **27 study chapters** (`01–25` and `30–31`) explain definitions, mental models, interactive step-through visuals, small code steps, runnable examples, and self-check exercises for readers learning each topic from first principles. Based on DSwithBappy’s course and guided labs. Explanations are original; receipts are sanitized historical learner outputs.
 
 Live teaching site: https://usmanrangrez.github.io/ai-engineering-notes/
 
@@ -9,7 +9,7 @@ Live teaching site: https://usmanrangrez.github.io/ai-engineering-notes/
 Open [Start here](https://usmanrangrez.github.io/ai-engineering-notes/start.html) for prerequisites and setup. The [offline examples](examples/) make no model calls; [author verification receipts](examples/VERIFIED.md) distinguish new executed examples from historical learner runs. Planned chapters remain outlines.
 
 ## Current checkpoint
-Core LangSmith tracing complete. Tool calling in LangGraph is next. 11 of 18 original syllabus topics complete; the expanded roadmap is larger. Evaluation dataset/local metric introduced; experiments pending.
+**DevGuard (Ch. `25`) is live** and **MCP Fundamentals & LangGraph Integration (Ch. `30–31`) are complete**. **Chapter `32`: Subgraphs & State Boundaries (`#29`)** is next. `13/18` original syllabus topics are fully complete (`#33` core tracing done; `#34` isolated threads done). Chapters `26–29` (deployment & TripMate) are intentionally deferred for later.
 
 ## Build locally
 Requires Python 3.10+; no third-party build packages.
@@ -62,18 +62,18 @@ Create the public repository, commit the reviewed source on main and push only a
 | [18. Durable directories and SQLite chat history](chapters/18-durable-conversations.md) | Read | Completed hands-on |
 | [19. LangSmith tracing and debugging](chapters/19-langsmith-observability.md) | Read | Completed hands-on |
 | [20. Evaluation datasets and a local evaluator](chapters/20-evaluation-introduction.md) | Read | Introduced; dataset and local evaluator only |
-| [21. Tool calling in LangGraph](chapters/21-tool-calling.md) | Planned | Not started; scope only |
-| [22. Build the model–tool loop](chapters/22-react-loop.md) | Planned | Not started; scope only |
-| [23. RAG in LangGraph](chapters/23-rag-in-langgraph.md) | Planned | Not started; scope only |
-| [24. Human approval and interrupts](chapters/24-human-in-loop.md) | Planned | Not started; scope only |
-| [25. Integrate the support agent](chapters/25-integrated-support-agent.md) | Planned | Not started; scope only |
-| [26. Docker, AWS, and GitHub Actions](chapters/26-docker-aws-ci.md) | Planned | Not started; scope only |
-| [27. A second deployment route: Render](chapters/27-render.md) | Planned | Not started; scope only |
-| [28. FastAPI and PostgreSQL application structure](chapters/28-fastapi-postgres.md) | Planned | Not started; scope only |
-| [29. TripMate project study](chapters/29-tripmate.md) | Planned | Not started; scope only |
-| [30. MCP fundamentals](chapters/30-mcp.md) | Planned | Not started; scope only |
-| [31. MCP integration project](chapters/31-mcp-project.md) | Planned | Not started; scope only |
-| [32. Subgraphs and state boundaries](chapters/32-subgraphs.md) | Planned | Not started; scope only |
+| [21. Tool calling in LangGraph](chapters/21-tool-calling.md) | Read | Completed hands-on |
+| [22. Build the model–tool loop](chapters/22-react-loop.md) | Read | Completed hands-on |
+| [23. RAG in LangGraph](chapters/23-rag-in-langgraph.md) | Read | Completed hands-on (with interactive visuals) |
+| [24. Human approval and interrupts](chapters/24-human-in-loop.md) | Read | Completed hands-on (Approve, Edit, Reject + interactive visuals) |
+| [25. Integrated project: DevGuard PR & Policy Workbench](chapters/25-integrated-support-agent.md) | Read | Completed hands-on (live full-stack app + interactive visual) |
+| [26. Docker, AWS, and GitHub Actions](chapters/26-docker-aws-ci.md) | Planned | Deferred for later |
+| [27. A second deployment route: Render](chapters/27-render.md) | Planned | Deferred for later |
+| [28. FastAPI and PostgreSQL application structure](chapters/28-fastapi-postgres.md) | Planned | Deferred for later |
+| [29. TripMate project study](chapters/29-tripmate.md) | Planned | Deferred for later |
+| [30. MCP fundamentals: stdio, Streamable HTTP & MCPAdapter](chapters/30-mcp.md) | Read | Completed hands-on (Ch-1 to Ch-3 live receipts + interactive visuals) |
+| [31. MCP integration with LangGraph & HITL](chapters/31-mcp-project.md) | Read | Architecture & code studied (live run receipt for `langgraph_mcp_agent.py` not logged) |
+| [32. Subgraphs and state boundaries](chapters/32-subgraphs.md) | Planned | Next active chapter |
 | [33. Send and dynamic map-reduce](chapters/33-send-map-reduce.md) | Planned | Not started; scope only |
 | [34. AgentWriter project study](chapters/34-agentwriter.md) | Planned | Not started; scope only |
 | [35. Guardrails and action constraints](chapters/35-guardrails.md) | Planned | Not started; scope only |

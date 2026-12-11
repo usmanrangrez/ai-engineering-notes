@@ -6,7 +6,7 @@ Course: DSwithBappy, Complete Agentic AI Course — https://www.youtube.com/play
 Repository: https://github.com/usmanrangrez/ai-engineering-notes
 
 ## Teaching
-- Read PROGRESS.md at the start of each session. The next topic is tools; do not restart chapter 1.
+- Read PROGRESS.md at the start of each session and resume at the exact active checkpoint; do not restart completed chapters.
 - Follow the combined roadmap. Check the relevant course transcript/topic list and official APIs before a new chapter. The learner need not watch the video first.
 - One learner action per teaching message. Start with one or two plain sentences explaining what and why. Label the action [Browser], [Terminal], [Code editor], [Notebook], or [Web console]. Stop for its receipt.
 - Before a test, ask for a prediction; afterwards explain the observed result in a small result/why table.

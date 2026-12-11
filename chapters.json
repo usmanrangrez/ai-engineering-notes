@@ -266,13 +266,13 @@
   {
     "number": 25,
     "slug": "25-integrated-support-agent",
-    "title": "Integrate the support agent",
-    "summary": "Assemble learned capabilities into one application with a minimal operator interface.",
+    "title": "Integrated project: DevGuard PR & Policy Workbench",
+    "summary": "Ship a full-stack LangGraph + FastAPI + React system combining parallel security/RAG audits, SQLite persistence, SSE streaming, and HITL approval.",
     "group": "Application engineering",
-    "status": "Planned",
-    "coverage": "Not started; scope only",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (live full-stack app + interactive visual)",
+    "course_url": "https://github.com/usmanrangrez/DevGuard",
+    "course_label": "Integrated portfolio project · DevGuard live app & repository"
   },
   {
     "number": 26,
@@ -281,7 +281,7 @@
     "summary": "Package, check, and deploy the agent with persistent data and explicit configuration.",
     "group": "Deployment",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Deferred for later",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 lesson 22; exact timestamp unverified"
   },
@@ -292,7 +292,7 @@
     "summary": "Compare a managed hosting path without rebuilding the same agent logic.",
     "group": "Deployment",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Deferred for later",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 lesson 23; exact timestamp unverified"
   },
@@ -303,7 +303,7 @@
     "summary": "Move from lesson scripts to an API with persistent business records.",
     "group": "Application engineering",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Deferred for later",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },
@@ -314,31 +314,31 @@
     "summary": "Study multi-agent travel planning without equating more agents with better results.",
     "group": "Project studies",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Deferred for later",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },
   {
     "number": 30,
     "slug": "30-mcp",
-    "title": "MCP fundamentals",
-    "summary": "Distinguish the connection protocol from the model, agent loop, and business permissions.",
+    "title": "MCP fundamentals: stdio, Streamable HTTP & MCPAdapter",
+    "summary": "Separate tool transport from agent logic with FastMCP, raw JSON-RPC sessions, Streamable HTTP, Inspector, and LangChain\u2019s official MCPAdapter.",
     "group": "Composition",
-    "status": "Planned",
-    "coverage": "Not started; scope only",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (Ch-1 to Ch-3 live receipts + interactive visuals)",
+    "course_url": "https://modelcontextprotocol.io/docs/getting-started/intro",
+    "course_label": "Official MCP specification & hands-on FastMCP labs"
   },
   {
     "number": 31,
     "slug": "31-mcp-project",
-    "title": "MCP integration project",
-    "summary": "Connect a reusable external capability to an existing backend agent.",
+    "title": "MCP integration with LangGraph & HITL",
+    "summary": "Wire multi-server MCPAdapter tools into a LangGraph StateGraph with Command routing and human-in-the-loop interrupts vs. create_agent.",
     "group": "Composition",
-    "status": "Planned",
-    "coverage": "Not started; scope only",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Architecture & code studied (live run receipt for langgraph_mcp_agent.py not logged)",
+    "course_url": "https://docs.langchain.com/oss/python/langchain/mcp",
+    "course_label": "LangChain official MCP docs & LangGraph integration study"
   },
   {
     "number": 32,
@@ -347,7 +347,7 @@
     "summary": "Package a reusable workflow with deliberate input/output boundaries.",
     "group": "Composition",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active chapter",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },

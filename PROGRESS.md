@@ -1,24 +1,33 @@
 # Learning progress
 
-Last updated: 2026-11-28
+Last updated: 2026-12-11
 
 ## Current position
-All core chatbot building blocks through **Video 21 / Chatbot Part 9** are complete with live receipts:
-- **RAG in LangGraph (Video 20 / Part 8):** `26_support_ticket_rag.py`
-- **Human-in-the-Loop (Video 21 / Part 9 / `#28`):** `27_support_ticket_hitl.py` (safe tool vs. sensitive `issue_refund` with `interrupt()`, `Command(resume=...)`, and Approve / Edit / Reject paths)
-- **Persistence (`#26` — properly redone):** `28_persistence_basics.py` (checkpoints, isolated threads, fault tolerance with `invoke(None)`), `29_persistence_time_travel.py` (time travel + `update_state` fork `4 → 7` checkpoints), and `30_persistence_sqlite.py` (`SqliteSaver` surviving across separate Python processes)
-- **Streaming (`#27` — visually refreshed):** `31_streaming_modes.py` (live token chunks, `get_stream_writer()`, combined `["messages", "custom"]`, and `metadata["langgraph_node"]` filtering) + Part 4 multi-thread backend architecture refreshed.
+Core chatbot building blocks (Chapters `01–24`), the integrated resume project **DevGuard** (Chapter `25` — live), and **Model Context Protocol (MCP)** fundamentals & LangGraph integration (Chapters `30–31`) are complete:
+- **RAG in LangGraph (Ch. `23` / Video 20 / Part 8):** `26_support_ticket_rag.py`
+- **Human-in-the-Loop (Ch. `24` / Video 21 / Part 9 / `#28`):** `27_support_ticket_hitl.py` (safe tool vs. sensitive `issue_refund` with `interrupt()`, `Command(resume=...)`, and Approve / Edit / Reject paths)
+- **Persistence (`#26` — redone hands-on, Ch. `12–15`):** `28_persistence_basics.py`, `29_persistence_time_travel.py` (`4 → 7` checkpoints fork), and `30_persistence_sqlite.py` (`SqliteSaver` across separate Python processes)
+- **Streaming (`#27` — refreshed hands-on, Ch. `16`):** `31_streaming_modes.py` (`"messages"`, `get_stream_writer()` `"custom"`, combined modes, and `metadata["langgraph_node"]` filtering)
+- **Integrated Resume Project — DevGuard (Ch. `25` — LIVE):** Full-stack AI PR & Engineering Policy Review Workbench combining parallel security + RAG audits, Pydantic contracts, SQLite persistence, SSE streaming, FastAPI backend, and React frontend with HITL Approve / Edit / Reject. Live: https://dev-guard-ecru.vercel.app/ · GitHub: https://github.com/usmanrangrez/DevGuard
+- **MCP Fundamentals & LangGraph Integration (Ch. `30–31` — DONE):** Local `stdio` `FastMCP` server + raw `mcp` client (`Ch-1`), `Streamable HTTP` + MCP Inspector + multi-server `from langchain.mcp import MCPAdapter` (`Ch-2`), third-party `uvx` (`duckduckgo-mcp-server`) + remote HTTPS MCP (`https://docs.langchain.com/mcp`) (`Ch-3`), and LangGraph `StateGraph` + `Command(goto=..., update=...)` + `interrupt()` vs. `create_agent` (`Ch-4`; live run receipt for `langgraph_mcp_agent.py` was not logged).
 
-**Next:**
-1. Build a **resume-worthy integrated end-to-end project** (Chapter 25 — combining RAG, tools, SQLite persistence, streaming, multi-thread management, LangSmith tracing, and HITL), then **deploy it** (Bappy Videos 22–23: Docker, GitHub Actions, AWS, Render).
-2. Continue with remaining core LangGraph (`#29` Subgraphs, `#30` `Send`/map-reduce, `#34` shared long-term memory), then Backend/MCP/Guardrails/Multi-Agent, systematic evaluations, production ops, `#35` Recruitment Capstone, and extensions.
+**Next (Active Roadmap):**
+1. **Chapter `32`:** Subgraphs & State Boundaries (`#29`)
+2. **Chapter `33`:** `Send` / Dynamic Map-Reduce (Orchestrator–Worker) (`#30`)
+3. **Chapter `35`:** Guardrails & Action Constraints
+4. **Chapter `36`:** Supervisor & Multi-Agent Orchestration
+5. **Chapter `39`:** Shared Long-Term Memory across Threads (`#34`)
+6. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
+7. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
 
-The learner confirmed a two-case LangSmith dataset and ran a local evaluator. No full evaluation experiment was run. Resume that material at systematic evaluation or when the project requires a small pre-deployment check.
+*(Intentionally deferred for later at learner request: Chapters `26–29` [Docker/AWS/CI, Render, FastAPI+PostgreSQL, TripMate], `34` [AgentWriter], `37–38` [Harness & Production Loops], `41` [LLM Gateways], and `42–53` [Advanced RAG & Cloud/Multimodal projects].)*
+
+The learner confirmed a two-case LangSmith dataset and ran a local evaluator. No full hosted evaluation experiment was run yet; that closes in Chapter `40`.
 
 ## Course backbone
 DSwithBappy’s playlist: https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB
 
-Backend coverage through numbered video 21 / chatbot Part 9 (persistence, streaming, threads, SQLite, LangSmith, tools/ReAct, RAG, and Human-in-the-Loop) is complete. Next is a resume-worthy integrated project (Chapter 25), then numbered videos 22–23 (Docker/AWS/CI/CD and Render). The larger playlist and extra original topics remain in ROADMAP.md and the Planned chapter pages.
+Core backend coverage through numbered video 21 / chatbot Part 9, the integrated full-stack project (DevGuard, Ch. `25`), and MCP (Ch. `30–31`) are complete. Next is Chapter `32` (Subgraphs & State Boundaries). Deferred chapters (`26–29`, `34`, `37–38`, `41`, `42–53`) remain on the Planned roadmap for later.
 
 ## Original syllabus
 | Original topic | Scope | Status |
@@ -34,15 +43,15 @@ Backend coverage through numbered video 21 / chatbot Part 9 (persistence, stream
 | 26 | Persistence and checkpointers | Complete (redone hands-on) |
 | 27 | Streaming | Complete (refreshed hands-on) |
 | 28 | Human-in-the-loop | Complete |
-| 29 | Subgraphs | Planned |
-| 30 | Send / map-reduce | Planned |
+| 29 | Subgraphs | Next (Ch. 32) |
+| 30 | Send / map-reduce | Planned (Ch. 33) |
 | 31 | Tool calling as a graph | Complete |
 | 32 | ReAct from scratch | Complete |
-| 33 | LangSmith observability | Core tracing complete; full evaluation pending |
-| 34 | Memory across threads | Separate threads done; shared long-term memory planned |
-| 35 | Recruitment capstone | Planned |
+| 33 | LangSmith observability | Core tracing complete; hosted eval pending (Ch. 40) |
+| 34 | Memory across threads | Isolated threads done; shared long-term memory planned (Ch. 39) |
+| 35 | Recruitment capstone | Planned (Ch. 54) |
 
-13/18 original topics fully complete (with #33 core tracing complete and #34 separate threads done). This is not a percentage of the expanded roadmap.
+13/18 original topics fully complete (with `#33` core tracing complete and `#34` isolated threads done). This is separate from the 54-chapter expanded roadmap.
 
 ## Notes chapters
 - 01. Async Python for agents: Read — Prior completion recorded; original receipt unavailable
@@ -69,36 +78,36 @@ Backend coverage through numbered video 21 / chatbot Part 9 (persistence, stream
 - 22. Build the model–tool loop: Read — Completed hands-on
 - 23. RAG in LangGraph: Read — Completed hands-on (with interactive visuals)
 - 24. Human approval and interrupts: Read — Completed hands-on (Approve, Edit, Reject + interactive visuals)
-- 25. Integrate the support agent: Planned — Not started; scope only
-- 26. Docker, AWS, and GitHub Actions: Planned — Not started; scope only
-- 27. A second deployment route: Render: Planned — Not started; scope only
-- 28. FastAPI and PostgreSQL application structure: Planned — Not started; scope only
-- 29. TripMate project study: Planned — Not started; scope only
-- 30. MCP fundamentals: Planned — Not started; scope only
-- 31. MCP integration project: Planned — Not started; scope only
-- 32. Subgraphs and state boundaries: Planned — Not started; scope only
-- 33. Send and dynamic map-reduce: Planned — Not started; scope only
-- 34. AgentWriter project study: Planned — Not started; scope only
-- 35. Guardrails and action constraints: Planned — Not started; scope only
-- 36. Supervisor and multi-agent orchestration: Planned — Not started; scope only
-- 37. Harness engineering: Planned — Not started; scope only
-- 38. Production loop engineering: Planned — Not started; scope only
-- 39. Memory across conversations: Planned — Not started; scope only
-- 40. Systematic AI evaluation: Planned — Not started; scope only
-- 41. LLM gateways and usage controls: Planned — Not started; scope only
-- 42. Corrective RAG: Planned — Not started; scope only
-- 43. Self-reflective RAG: Planned — Not started; scope only
-- 44. Self-correcting multi-agent deployment: Planned — Not started; scope only
-- 45. Agentic RAG with search tools: Planned — Not started; scope only
-- 46. FDE workflow and delivery project: Planned — Not started; scope only
-- 47. CloudOps Sentinel project study: Planned — Not started; scope only
-- 48. GraphRAG with Neo4j: Planned — Not started; scope only
-- 49. Multimodal RAG: Planned — Not started; scope only
-- 50. Production agentic RAG project: Planned — Not started; scope only
-- 51. Voice and vision project study: Planned — Not started; scope only
-- 52. Bedrock-based RAG integration: Planned — Not started; scope only
-- 53. Operate the application in production: Planned — Not started; scope only
-- 54. Recruitment-agent capstone: Planned — Not started; scope only
+- 25. Integrated project: DevGuard PR & Policy Workbench: Read — Completed hands-on (live full-stack app + interactive visual)
+- 26. Docker, AWS, and GitHub Actions: Planned — Deferred for later
+- 27. A second deployment route: Render: Planned — Deferred for later
+- 28. FastAPI and PostgreSQL application structure: Planned — Deferred for later
+- 29. TripMate project study: Planned — Deferred for later
+- 30. MCP fundamentals: stdio, Streamable HTTP & MCPAdapter: Read — Completed hands-on (Ch-1 to Ch-3 live receipts + interactive visuals)
+- 31. MCP integration with LangGraph & HITL: Read — Architecture & code studied (live run receipt for `langgraph_mcp_agent.py` not logged)
+- 32. Subgraphs and state boundaries: Planned — Next active chapter
+- 33. Send and dynamic map-reduce: Planned — Active roadmap
+- 34. AgentWriter project study: Planned — Deferred for later
+- 35. Guardrails and action constraints: Planned — Active roadmap
+- 36. Supervisor and multi-agent orchestration: Planned — Active roadmap
+- 37. Harness engineering: Planned — Deferred for later
+- 38. Production loop engineering: Planned — Deferred for later
+- 39. Memory across conversations: Planned — Active roadmap
+- 40. Systematic AI evaluation: Planned — Active roadmap
+- 41. LLM gateways and usage controls: Planned — Deferred for later
+- 42. Corrective RAG: Planned — Deferred for later
+- 43. Self-reflective RAG: Planned — Deferred for later
+- 44. Self-correcting multi-agent deployment: Planned — Deferred for later
+- 45. Agentic RAG with search tools: Planned — Deferred for later
+- 46. FDE workflow and delivery project: Planned — Deferred for later
+- 47. CloudOps Sentinel project study: Planned — Deferred for later
+- 48. GraphRAG with Neo4j: Planned — Deferred for later
+- 49. Multimodal RAG: Planned — Deferred for later
+- 50. Production agentic RAG project: Planned — Deferred for later
+- 51. Voice and vision project study: Planned — Deferred for later
+- 52. Bedrock-based RAG integration: Planned — Deferred for later
+- 53. Operate the application in production: Planned — Deferred for later
+- 54. Recruitment-agent capstone: Planned — Capstone
 
 ## Verified practical receipts
 - Sequential ticket → policy → reply; category/policy mismatch diagnosed.
@@ -117,20 +126,18 @@ Backend coverage through numbered video 21 / chatbot Part 9 (persistence, stream
 - Human-in-the-Loop (`27_support_ticket_hitl.py`): 1-node `interrupt()` restart proof, structured dict Approve/Edit/Reject resumes, and 4-path Groq agent (`get_order_status` unpaused vs. `issue_refund` paused with Approve `$120`, Edit `$50`, Reject).
 - Persistence redo (`28_persistence_basics.py`, `29_persistence_time_travel.py`, `30_persistence_sqlite.py`): 4-snapshot history & thread isolation, crash recovery via `invoke(None)` skipping `classify`, time-travel fork via `update_state` (`4 → 7` checkpoints), and `SqliteSaver` loading saved state across separate Python processes with 0 nodes run.
 - Streaming refresh (`31_streaming_modes.py`): `45` live Groq token chunks, `get_stream_writer()` custom progress events, combined `["messages", "custom"]` stream, and `langgraph_node` filtering hiding internal `classify_node` tokens (`DEL`/`IVERY`).
+- DevGuard (Ch. `25`): Live full-stack AI PR & Engineering Policy Review Workbench (LangGraph parallel security + RAG audits, Pydantic contracts, SQLite persistence, SSE streaming, FastAPI backend, React frontend with HITL Approve / Edit / Reject). Deployed at https://dev-guard-ecru.vercel.app/.
+- MCP Fundamentals (Ch. `30`, `<MCP_PROJECT_ROOT>`, Python `3.14.4`, `fastmcp 4.2.7`, `langchain 1.5.2` with `langchain[mcp]`):
+  - `Ch-1_CreateMCP`: Local `stdio` `FastMCP` server (`fetch`, `process(path: str)`), raw `mcp` client (`stdio_client`, `ClientSession`, `initialize`, `list_tools`, `call_tool`), migrated off archived `langchain-mcp-adapters` to official `from langchain.mcp import MCPAdapter`.
+  - `Ch-2_StreamableHTTP`: `Streamable HTTP` server (`transport="streamable-http"` on `http://127.0.0.1:8000/mcp`), MCP Inspector UI (`npx @modelcontextprotocol/inspector`), multi-server `MCPAdapter({"mcpServers": ...})` combining `stdio` + HTTP (`4` `StructuredTool`s + live `POST /mcp` call).
+  - `Ch-3_ThirdPartyMCP`: Community `uvx` server (`duckduckgo-mcp-server`, observed real HTML bot-block gracefully returned) + live remote HTTPS MCP (`https://docs.langchain.com/mcp`, discovered 3 docs tools and returned live `MCPAdapter` docs).
+- MCP + LangGraph Integration (Ch. `31`, `Ch-4_LangGraphMCP`): Studied `MCPAdapter` + LangGraph `StateGraph` + `Command(goto=..., update=...)` + `interrupt()` vs. `create_agent`. Live run receipt for `langgraph_mcp_agent.py` was not logged and is marked accordingly.
 
 ## Environment record
-Use Python and uv in the learner's existing AgenticAI project. Public notes use <PROJECT_ROOT>; no real local path is required. Historical receipts span Python 3.14.4–3.14.6. At the successful LangSmith checkpoint: langchain-core 1.8.4, langsmith 0.16.0, langchain-groq 1.2.1. These are observed versions, not globally pinned latest requirements. The working model was Groq openai/gpt-oss-120b with reasoning_effort=low. The historical qwen reviewer is listed as preview in Groq’s catalog checked on 2026-11-22; its current options/tool behavior were not live-tested during the notes expansion.
+Use Python `3.14.x` and `uv` in the learner's existing project. Public notes use `<PROJECT_ROOT>` / `<MCP_PROJECT_ROOT>`; no real local paths are published. Observed package checkpoints: `langchain-core 1.8.4`, `langsmith 0.16.0`, `langchain-groq 1.2.1` (LangSmith checkpoint); `fastmcp 4.2.7`, `langchain 1.5.2` with `langchain[mcp]` (MCP checkpoint). Active verified models: Groq `openai/gpt-oss-120b` (`reasoning_effort="low"`) for chat and Google `gemini-embedding-001` (`3072` dims) for embeddings.
 
 ## Preferences
-Read TEACHING.md. One action per teaching message; small steps; prediction before tests; receipts before advancing; complete files on request; explanation before code; direct respectful language; backend first; distinguish Bappy coverage from additions; prefer interactive visuals; avoid deprecated packages (`langchain-community`) and avoid temporary `uv run --with ...` commands (install needed packages normally instead).
-
-## Public teaching expansion
-All 20 studied chapters now include first-time explanations, defined terms, three core concepts, small-step code guidance, exercises and self-check answers. Seventeen reconstructed offline examples were run by the notes author, including SQLite writer/reader in separate processes. Their real outputs are recorded separately from historical learner receipts. This editorial expansion does not mark any future lesson complete. A Start here guide supports independent readers.
+Read `TEACHING.md`. One action per teaching message; small steps; prediction before tests; receipts before advancing; complete files on request; explanation before code; direct respectful language; backend first; distinguish Bappy coverage from additions; prefer interactive visuals; avoid deprecated packages (`langchain-community`, archived `langchain-mcp-adapters`) and avoid temporary `uv run --with ...` commands (install needed packages normally with `uv add`).
 
 ## Publication
-Public repository name approved: usmanrangrez/ai-engineering-notes. The learner approved the initial commit, push to main, and GitHub Pages publication on 2026-11-22. This approval covers the prepared first publication only; ask again before later commits and pushes. Verify the remote commit and live deployment before reporting success.
-
-On 2026-11-22 the learner explicitly authorized the teaching-expansion update to be committed and published while they are away. This applies to this requested expansion; later unrelated publications still require approval.
-
-## Tools source alignment
-Checked Bappy’s actual source on 2026-11-22: LangGraph-Code/Agentic-Chatbot-using-LangGraph/agentic_chatbot_tool_backend.py and notebooks/tools_demo.ipynb in entbappy/Complete-Agentic-AI-Course. Both use bind_tools, add_messages, ToolNode(tools), conditional tools_condition after chat_node, and tools → chat_node. Notebook explores before backend integration; backend adds SQLite persistence. Our manual request/execution/ToolMessage walkthrough precedes that same abstraction. Preserve the pending Step 7 receipt; do not skip directly to the graph or restart definitions.
+Public repository: `usmanrangrez/ai-engineering-notes`. Ask before every `git commit` and `git push`. Verify the remote commit and live GitHub Pages deployment before reporting publication complete.
