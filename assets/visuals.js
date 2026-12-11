@@ -792,6 +792,444 @@
     render();
   }
 
+  /* 16. Subgraphs & State Boundaries Walkthrough (Ch 32) */
+  function mountSubgraphsBoundaries(root) {
+    const modes = [
+      {
+        tab: '1. Pattern A: Shared Keys',
+        badge: 'Key intersection',
+        color: 'var(--accent)',
+        leftTitle: 'ParentState → Subgraph boundary',
+        leftBody: 'ParentState has: ticket, audit_verdict, customer_tier ("VIP")\n\nOnly overlapping keys cross IN:\n  Subgraph sees: ["ticket", "audit_verdict"]\n  customer_tier stays hidden inside parent.',
+        rightTitle: 'Subgraph internal & return',
+        rightBody: 'Inside subgraph:\n  raw_chunks = ["Rule $4: 30-day refund window"]\n\nReturning to parent:\n  raw_chunks is STRIPPED.\n  Parent final: {ticket, audit_verdict: "ELIGIBLE", customer_tier: "VIP"}',
+        foot: '<strong>Pattern A (<code>add_node("audit", child_graph)</code>):</strong> Convenient when parent and child share key names, because LangGraph automatically filters keys at entry and exit.'
+      },
+      {
+        tab: '2. Pattern B: Disjoint Wrapper',
+        badge: 'Production default',
+        color: 'var(--v-ok)',
+        leftTitle: 'Wrapper translates parent → child',
+        leftBody: 'ChatParentState: {user_question, final_answer}\nPolicySubState:  {query, internal_notes, verdict}\n(0 shared keys)\n\nWrapper calls:\n  policy_subgraph.invoke({"query": state["user_question"]})',
+        rightTitle: 'Wrapper projects child → parent',
+        rightBody: 'Subgraph sees ONLY: ["query"]\nWrapper receives full dict (query, internal_notes, verdict)\n\nWrapper returns explicitly:\n  {"final_answer": sub_result["verdict"]}',
+        foot: '<strong>Pattern B (Disjoint Wrapper):</strong> Zero accidental key collisions. Both schemas can evolve independently behind an explicit translation contract.'
+      },
+      {
+        tab: '3. Checkpoints & interrupt()',
+        badge: 'Parent owns checkpointer',
+        color: 'var(--v-warn)',
+        leftTitle: 'Call 1 — Pause inside subgraph',
+        leftBody: 'Parent compiled with checkpointer; child inherits it.\n\nCall 1 runs:\n  1. check_amount (1st time)\n  2. human_gate -> interrupt({"order_id": "ORD-42", "amount": 120})\n  -> Parent returns __interrupt__.',
+        rightTitle: 'Call 2 — Command(resume="approve")',
+        rightBody: 'Resume through parent with SAME thread_id:\n  1. check_amount -> SKIPPED (total runs: 1)\n  2. human_gate -> REPLAYED from line 1 (total runs: 2)\n  -> Returns {order_id: "ORD-42", amount: 120, status: "APPROVED"}',
+        foot: '<strong>Inherited persistence:</strong> Attach the checkpointer to the parent only. Completed upstream subgraph nodes are skipped on resume; only the paused node replays.'
+      },
+      {
+        tab: '4. Command.PARENT',
+        badge: 'Rare escape hatch',
+        color: 'var(--v-alt)',
+        leftTitle: 'Normal ($120) vs Fraud ($5000)',
+        leftBody: 'TEST 1 ($120):\n  fraud_check -> issue_refund -> send_receipt\n  verdict="REFUND_ISSUED", alert="RECEIPT_SENT"\n\nTEST 2 ($5000):\n  fraud_check triggers Command.PARENT',
+        rightTitle: 'Direct jump to parent node',
+        rightBody: 'return Command(\n  goto="escalate_fraud",\n  update={"alert": "FRAUD_BLOCKED"},\n  graph=Command.PARENT\n)\n\nSkips issue_refund & send_receipt.\nParent final: {amount: 5000, verdict: "ESCALATED_TO_SECURITY", alert: "FRAUD_BLOCKED"}',
+        foot: '<strong>No checkpointer or <code>interrupt()</code> required:</strong> <code>Command(goto=..., graph=Command.PARENT)</code> is pure in-run control flow. Use sparingly because it couples the child to parent node names.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const m = modes[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Subgraph boundary patterns">${modes.map((md, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(md.tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${m.color};border-color:${m.color}">${esc(m.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === modes.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-card-head"><span>${esc(m.leftTitle)}</span><span class="v-mono v-muted">Pattern ${cur + 1}/4</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap">${esc(m.leftBody)}</div></div>
+          <div class="v-card" style="border-color:${m.color}"><div class="v-card-head"><span style="color:${m.color}">${esc(m.rightTitle)}</span><span class="v-mono v-muted">Verified lab trace</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap;border-color:${m.color}">${esc(m.rightBody)}</div></div>
+        </div>
+        <div class="v-foot">${m.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(modes.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 17. Graph Core: Compile vs Invoke & Partial Merge (Ch 04) */
+  function mountGraphCoreMerge(root) {
+    const steps = [
+      {
+        tab: '1. Build blueprint',
+        phase: 'DEFINITION TIME',
+        color: 'var(--accent)',
+        code: 'builder = StateGraph(State)\nbuilder.add_node("classify", classify)\nbuilder.add_edge(START, "classify")\nbuilder.add_edge("classify", END)',
+        state: 'Nodes executed: 0\nState dict: (none yet)\n\nadd_node() only registers a name -> Python callable.',
+        foot: '<strong>Step 1 — Registering does NOT run Python:</strong> Calling <code>add_node</code> and <code>add_edge</code> only records the blueprint in memory.'
+      },
+      {
+        tab: '2. compile()',
+        phase: 'VALIDATION ONLY',
+        color: 'var(--v-alt)',
+        code: 'graph = builder.compile()',
+        state: 'Nodes executed: 0\nStructure check: PASS (START -> classify -> END)\n\nZero LLM calls. Zero business logic executed.',
+        foot: '<strong>Step 2 — Drawing the map vs. walking it:</strong> <code>compile()</code> validates edges and builds an executable graph, but still runs 0 nodes.'
+      },
+      {
+        tab: '3. invoke() -> classify',
+        phase: 'EXECUTION (SUPER-STEP 1)',
+        color: 'var(--v-warn)',
+        code: 'result = graph.invoke({"ticket": "My parcel is late."})\n# classify reads state["ticket"] and returns ONLY:\nreturn {"category": "delivery"}',
+        state: 'Input to classify:\n  {"ticket": "My parcel is late."}\n\nPartial dict returned by classify:\n  {"category": "delivery"}',
+        foot: '<strong>Step 3 — Return partial updates only:</strong> <code>classify</code> does NOT return <code>ticket</code> and never mutates <code>state</code> in place.'
+      },
+      {
+        tab: '4. Merge -> END',
+        phase: 'COMMITTED FINAL STATE',
+        color: 'var(--v-ok)',
+        code: '# LangGraph merges the partial dict into state:\n# {"ticket": ...} + {"category": "delivery"} -> END',
+        state: 'FINAL state dict:\n{\n  "ticket": "My parcel is late.",   # preserved!\n  "category": "delivery"            # merged!\n}',
+        foot: '<strong>Step 4 — Preserved + merged:</strong> Omitting <code>ticket</code> from the node return did NOT erase it. Keys without a reducer are replaced only when returned.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const s = steps[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Graph core lifecycle steps">${steps.map((st, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(st.tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.phase)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-meta">Code running in this step</div><div class="v-code" style="margin-top:8px;white-space:pre-wrap">${esc(s.code)}</div></div>
+          <div class="v-card" style="border-color:${s.color}"><div class="v-card-head"><span style="color:${s.color}">Runtime state &amp; execution</span><span class="v-mono v-muted">Step ${cur + 1}/4</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap;border-color:${s.color}">${esc(s.state)}</div></div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(steps.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 18. Conditional Routing Flow (Ch 06) */
+  function mountConditionalRoutingFlow(root) {
+    const cases = {
+      account: {
+        label: 'Account ticket',
+        ticket: '"I forgot my password"',
+        category: 'account',
+        routeLabel: 'account',
+        chosen: 'account_help',
+        reply: 'Use the official password-reset page.',
+        color: 'var(--accent)'
+      },
+      other: {
+        label: 'Vague ticket',
+        ticket: '"Help me"',
+        category: 'other',
+        routeLabel: 'clarify',
+        chosen: 'ask_clarification',
+        reply: 'What issue do you need help with?',
+        color: 'var(--v-warn)'
+      },
+      delivery: {
+        label: 'Delivery ticket',
+        ticket: '"My parcel is late"',
+        category: 'delivery',
+        routeLabel: 'policy',
+        chosen: 'retrieve_policy',
+        reply: 'Please provide your order ID.',
+        color: 'var(--v-ok)'
+      }
+    };
+    const allBranches = ['ask_clarification', 'account_help', 'retrieve_policy'];
+    let kind = 'account', step = 0;
+    function render() {
+      const c = cases[kind];
+      const stepTabs = ['1. understand_ticket', '2. route() + path_map', '3. Chosen branch runs'];
+      const left = step === 0
+        ? `Input ticket:\n  ${c.ticket}\n\nunderstand_ticket returns:\n  {"category": "${c.category}"}`
+        : step === 1
+        ? `route(state) reads state["category"] == "${c.category}"\n-> returns label: "${c.routeLabel}"\n\npath_map lookup:\n  "${c.routeLabel}" -> "${c.chosen}"`
+        : `Executed node:\n  ${c.chosen}(state)\n\nReturned reply:\n  "${c.reply}"\n-> END`;
+      const branchRows = allBranches.map(b => {
+        const hit = b === c.chosen;
+        const st = step < 2 ? (step === 1 && hit ? 'SELECTED' : 'waiting') : (hit ? 'EXECUTED ✓' : 'SKIPPED');
+        const col = (step >= 1 && hit) ? c.color : 'var(--muted)';
+        return `<div class="v-row" style="border-color:${step >= 1 && hit ? c.color : 'var(--line)'};opacity:${step === 2 && !hit ? .45 : 1}"><span class="v-mono">${esc(b)}</span><span class="v-mono" style="color:${col};font-weight:600">${st}</span></div>`;
+      }).join('');
+      const foot = step === 0
+        ? `<strong>Step 1 — Produce state first:</strong> <code>understand_ticket</code> computes <code>category="${esc(c.category)}"</code> so the downstream router stays fast, deterministic, and side-effect-free.`
+        : step === 1
+        ? `<strong>Step 2 — Label ≠ Node name:</strong> The router returns decision label <code>"${esc(c.routeLabel)}"</code>; <code>path_map</code> translates it to node <code>"${esc(c.chosen)}"</code>.`
+        : `<strong>Step 3 — Exclusive execution:</strong> Only <code>${esc(c.chosen)}</code> runs; the other two branches are skipped. Never also attach an ordinary <code>add_edge</code> to a skipped node.`;
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Choose ticket case">${Object.keys(cases).map(k => `<button type="button" class="v-btn ${k === kind ? 'active' : ''}" aria-pressed="${k === kind}" data-k="${k}">${esc(cases[k].label)}</button>`).join('')}</div>
+          <div class="v-tabs" role="group" aria-label="Routing step">
+            ${stepTabs.map((t, i) => `<button type="button" class="v-btn ${i === step ? 'active' : ''}" aria-pressed="${i === step}" data-s="${i}">${esc(t)}</button>`).join('')}
+            <button type="button" class="v-btn" data-d="-1" ${step === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${step === 2 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-meta">Active decision trace</div><div class="v-code" style="margin-top:8px;white-space:pre-wrap">${esc(left)}</div></div>
+          <div class="v-card v-stack"><div class="v-meta">Candidate downstream branches</div>${branchRows}</div>
+        </div>
+        <div class="v-foot">${foot}</div>`;
+      root.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => { kind = b.dataset.k; step = 0; render(); }));
+      root.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { step = Number(b.dataset.s); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { step = Math.max(0, Math.min(2, step + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 19. Bounded Repair Loops vs recursion_limit (Ch 07) */
+  function mountBoundedLoopLimit(root) {
+    const scenarios = {
+      clean: {
+        tab: 'Clean repair (max_repairs=2)',
+        steps: [
+          { badge: 'CHECK #1', color: 'var(--v-warn)', info: 'words = 6 / 5  |  attempts = 0 / 2\nRouter checks:\n  1. words <= 5? False\n  2. attempts >= 2? False\n  -> ROUTE "repair"', state: 'reply = "Please provide your order ID now"\nstatus = in_progress', foot: '<strong>Round 1:</strong> Initial draft has 6 words (limit 5). Budget remains (0/2), so the back-edge schedules <code>repair</code>.' },
+          { badge: 'REPAIR #1', color: 'var(--accent)', info: 'repair increments attempts: 0 -> 1\nproduces shorter reply (5 words)\nedge "repair" -> "check" loops back', state: 'reply = "Please provide your order ID"\nattempts = 1 / 2', foot: '<strong>Round 2:</strong> <code>repair</code> returns updated <code>reply</code> and incremented <code>attempts=1</code>, then returns to <code>check</code>.' },
+          { badge: 'CHECK #2 -> FINISH', color: 'var(--v-ok)', info: 'words = 5 / 5  |  attempts = 1 / 2\nRouter checks:\n  1. words <= 5? TRUE!\n  -> ROUTE "finish" -> END', state: 'FINAL acceptable = True\nattempts = 1 / 2', foot: '<strong>Clean success:</strong> Checking success <em>before</em> budget ensures a passing repair exits cleanly as compliant.' }
+        ]
+      },
+      budget: {
+        tab: 'Budget exhausted (max_repairs=0)',
+        steps: [
+          { badge: 'CHECK #1', color: 'var(--v-warn)', info: 'words = 46 / 1  |  attempts = 0 / 0\nRouter checks:\n  1. words <= 1? False\n  2. attempts >= 0? TRUE!\n  -> ROUTE "limit_exceeded" -> END', state: 'repair executions: 0\nFINAL words = 46 / 1\ncompliant = FALSE (unresolved)', foot: '<strong>Controlled budget exit:</strong> Zero repairs ran. The graph exited normally without crashing—but stopping is <em>not</em> approval.' }
+        ]
+      },
+      crash: {
+        tab: 'Runtime backstop (recursion_limit=1)',
+        steps: [
+          { badge: 'SUPER-STEP 1', color: 'var(--v-warn)', info: 'config={"recursion_limit": 1}\nSuper-step 1 runs understand_ticket -> routes to diagnose_issue\nStep counter hits 1 before END.', state: 'Exception raised:\nGraphRecursionError: Recursion limit of 1 reached without hitting a stop condition.', foot: '<strong>Hard safety net:</strong> <code>recursion_limit</code> counts graph super-steps (not repair attempts or Python recursion) and aborts broken graphs with <code>GraphRecursionError</code>.' }
+        ]
+      }
+    };
+    let sc = 'clean', idx = 0;
+    function render() {
+      const steps = scenarios[sc].steps;
+      const s = steps[idx];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Loop termination scenarios">${Object.keys(scenarios).map(k => `<button type="button" class="v-btn ${k === sc ? 'active' : ''}" aria-pressed="${k === sc}" data-sc="${k}">${esc(scenarios[k].tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${idx === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${idx === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-meta">Router / runtime decision</div><div class="v-code" style="margin-top:8px;white-space:pre-wrap">${esc(s.info)}</div></div>
+          <div class="v-card" style="border-color:${s.color}"><div class="v-card-head"><span style="color:${s.color}">State / outcome</span><span class="v-mono v-muted">Step ${idx + 1}/${steps.length}</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap;border-color:${s.color}">${esc(s.state)}</div></div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => { sc = b.dataset.sc; idx = 0; render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { idx = Math.max(0, Math.min(steps.length - 1, idx + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 20. Parallel Fan-Out, Frozen Snapshot, Reducer & AND-Join (Ch 08) */
+  function mountParallelReducerJoin(root) {
+    const modes = {
+      reducer: {
+        tab: 'With operator.add + AND-join',
+        steps: [
+          {
+            badge: 'SUPER-STEP 1 (FAN-OUT)',
+            color: 'var(--accent)',
+            left: 'Both siblings read the SAME frozen snapshot:\n  {"reply": "Please provide your order ID.", "events": []}\n\ncount_words (0.1s) -> {"words": 5, "events": ["words checked"]}\ncount_characters (0.2s) -> {"chars": 29, "events": ["characters checked"]}',
+            right: 'Can count_characters read words=5?\n  NO! Even though count_words finished 0.1s earlier,\n  updates stay unpublished until the super-step barrier.',
+            foot: '<strong>Step 1 — Frozen snapshot:</strong> Siblings read identical input state. Wall-clock completion speed never creates a data dependency.'
+          },
+          {
+            badge: 'BARRIER (REDUCER MERGE)',
+            color: 'var(--v-ok)',
+            left: 'events: Annotated[list[str], operator.add]\n\nEach branch returned ONLY its delta (not state["events"] + ...).\nLangGraph concatenates deltas at the barrier.',
+            right: 'Committed state after Super-step 1:\n{\n  "reply": "Please provide your order ID.",\n  "words": 5,\n  "chars": 29,\n  "events": ["characters checked", "words checked"]\n}',
+            foot: '<strong>Step 2 — Reducer merges deltas:</strong> Notice list order is NOT guaranteed to match wall-clock finish order; store timestamps if chronology matters.'
+          },
+          {
+            badge: 'SUPER-STEP 2 (AND-JOIN)',
+            color: 'var(--v-ok)',
+            left: 'builder.add_edge(["count_words", "count_characters"], "combine")\n\nExplicit list-source AND-join waits until ALL listed branch endpoints finish.',
+            right: 'combine receives BOTH words=5 AND chars=29:\n  summary = "5 words; 29 characters"\n-> END',
+            foot: '<strong>Step 3 — Explicit AND-join:</strong> Especially critical with unequal branch depths (e.g., <code>["evaluate_word_limit", "count_characters"]</code>) so <code>combine</code> never runs early.'
+          }
+        ]
+      },
+      crash: {
+        tab: 'Without reducer (Crash)',
+        steps: [
+          {
+            badge: 'CONCURRENT WRITE CONFLICT',
+            color: 'var(--v-warn)',
+            left: 'events: list[str]   # NO Annotated[..., operator.add]\n\ncount_words returns:      {"events": ["words checked"]}\ncount_characters returns: {"events": ["characters checked"]}',
+            right: 'At super-step barrier:\nInvalidUpdateError: At key \'check_events\':\nCan receive only one value per step.\nUse an Annotated key to handle multiple values.',
+            foot: '<strong>Why it crashes:</strong> Without a reducer, LangGraph refuses to guess which sibling’s write should overwrite the other.'
+          }
+        ]
+      }
+    };
+    let mode = 'reducer', idx = 0;
+    function render() {
+      const steps = modes[mode].steps;
+      const s = steps[idx];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Parallel merge mode">${Object.keys(modes).map(k => `<button type="button" class="v-btn ${k === mode ? 'active' : ''}" aria-pressed="${k === mode}" data-m="${k}">${esc(modes[k].tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${idx === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${idx === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-meta">Parallel execution / rule</div><div class="v-code" style="margin-top:8px;white-space:pre-wrap">${esc(s.left)}</div></div>
+          <div class="v-card" style="border-color:${s.color}"><div class="v-card-head"><span style="color:${s.color}">State barrier outcome</span><span class="v-mono v-muted">Step ${idx + 1}/${steps.length}</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap;border-color:${s.color}">${esc(s.right)}</div></div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; idx = 0; render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { idx = Math.max(0, Math.min(steps.length - 1, idx + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 21. Chatbot Stateless Turns vs add_messages Reducer (Ch 11) */
+  function mountChatbotAddMessages(root) {
+    const modes = {
+      stateless: {
+        tab: 'Stateless Turn 1 -> Turn 2',
+        steps: [
+          {
+            badge: 'TURN 1 (NO CHECKPOINTER)',
+            color: 'var(--accent)',
+            left: 'graph.invoke({"messages": [HumanMessage("My order ID is ORDER-EXAMPLE.")]})',
+            right: 'chat_node sees messages=1\nreturns {"messages": [AIMessage("...ORDER-EXAMPLE?")]}\n\nadd_messages appends -> FINAL messages=2',
+            foot: '<strong>Turn 1 works inside one call:</strong> <code>add_messages</code> merges the returned <code>AIMessage</code> onto the incoming <code>HumanMessage</code> (1 -> 2 messages).'
+          },
+          {
+            badge: 'TURN 2 (FORGOTTEN!)',
+            color: 'var(--v-warn)',
+            left: 'graph.invoke({"messages": [HumanMessage("What is my order ID?")]})\n# No checkpointer & prior history not passed in',
+            right: 'chat_node sees messages=1 (NOT 3!)\nAI: "Could you please provide your order ID?"\n\nFINAL messages=2',
+            foot: '<strong>Decisive proof:</strong> <code>add_messages</code> is an <em>in-run merge rule</em>, NOT persistent storage. Turn 2 started fresh because nothing restored Turn 1.'
+          }
+        ]
+      },
+      sameid: {
+        tab: 'Same-ID Replacement',
+        steps: [
+          {
+            badge: 'NEW ID -> APPEND',
+            color: 'var(--accent)',
+            left: 'existing = [AIMessage(id="answer", content="old")]\nupdate   = [AIMessage(id="follow-up", content="extra")]',
+            right: 'add_messages(existing, update) -> len = 2\n[id="answer": "old", id="follow-up": "extra"]',
+            foot: '<strong>Different IDs append:</strong> When an incoming message has a new ID, <code>add_messages</code> appends it to the list.'
+          },
+          {
+            badge: 'MATCHING ID -> REPLACE',
+            color: 'var(--v-ok)',
+            left: 'existing = [AIMessage(id="answer", content="old")]\nupdate   = [AIMessage(id="answer", content="new")]',
+            right: 'add_messages(existing, update) -> len = 1\n[id="answer": "new"]   # replaced in place!',
+            foot: '<strong>Why <code>add_messages</code> beats plain <code>operator.add</code>:</strong> Matching IDs update in place instead of creating duplicate entries (essential for editing messages in Ch 15).'
+          }
+        ]
+      }
+    };
+    let mode = 'stateless', idx = 0;
+    function render() {
+      const steps = modes[mode].steps;
+      const s = steps[idx];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Message reducer mode">${Object.keys(modes).map(k => `<button type="button" class="v-btn ${k === mode ? 'active' : ''}" aria-pressed="${k === mode}" data-m="${k}">${esc(modes[k].tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${idx === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${idx === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-meta">Input / operation</div><div class="v-code" style="margin-top:8px;white-space:pre-wrap">${esc(s.left)}</div></div>
+          <div class="v-card" style="border-color:${s.color}"><div class="v-card-head"><span style="color:${s.color}">State after add_messages</span><span class="v-mono v-muted">Step ${idx + 1}/${steps.length}</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap;border-color:${s.color}">${esc(s.right)}</div></div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.m; idx = 0; render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { idx = Math.max(0, Math.min(steps.length - 1, idx + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
+  /* 22. Crash Recovery & invoke(None, config) Replay (Ch 14) */
+  function mountRecoveryReplayFlow(root) {
+    const steps = [
+      {
+        tab: '1. prepare succeeds',
+        badge: 'CHECKPOINT SAVED',
+        color: 'var(--v-ok)',
+        counts: 'prepare: 1  |  tracking: 0  |  finish: 0',
+        body: 'graph.invoke({"ticket": "My parcel is late."}, config)\n\nprepare returns {"prepared": True}\n-> Checkpointer commits boundary BEFORE tracking runs.',
+        foot: '<strong>Step 1 — Committed progress:</strong> Once <code>prepare</code> finishes, its update is durably saved in the checkpointer with <code>next=(\'tracking\',)</code>.'
+      },
+      {
+        tab: '2. tracking crashes',
+        badge: 'RUNTIME ERROR',
+        color: 'var(--v-warn)',
+        counts: 'prepare: 1  |  tracking: 1  |  finish: 0',
+        body: 'tracking runs and hits:\n  raise RuntimeError("Simulated tracking outage")\n\nGraph stops. finish never ran.\nEarlier prepare checkpoint remains intact!',
+        foot: '<strong>Step 2 — Mid-graph outage:</strong> The exception aborts the current <code>invoke()</code>, but does NOT erase the already-committed checkpoint.'
+      },
+      {
+        tab: '3. Inspect snapshot',
+        badge: 'get_state(config)',
+        color: 'var(--accent)',
+        counts: 'prepare: 1  |  tracking: 1  |  finish: 0',
+        body: 'saved = graph.get_state(config)\nsaved.values -> {"ticket": "My parcel is late.", "prepared": True}\nsaved.next   -> ("tracking",)',
+        foot: '<strong>Step 3 — Exact pending boundary:</strong> <code>saved.next</code> records exactly which node was unfinished—no guesswork needed.'
+      },
+      {
+        tab: '4. invoke(None, config)',
+        badge: 'RECOVERED',
+        color: 'var(--v-ok)',
+        counts: 'prepare: 1 (SKIPPED!)  |  tracking: 2  |  finish: 1',
+        body: 'service["available"] = True\nresult = graph.invoke(None, config=config)\n\n1. prepare -> SKIPPED (already committed)\n2. tracking -> RE-RUNS from line 1 -> "IN_TRANSIT"\n3. finish -> runs once -> END',
+        foot: '<strong>Step 4 — Resume without restarting:</strong> <code>None</code> means "no new input—continue from <code>saved.next</code>." Protect side effects inside <code>tracking</code> with idempotency keys because it ran twice.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const s = steps[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Crash recovery steps">${steps.map((st, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(st.tab)}</button>`).join('')}</div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-stack">
+          <div class="v-card"><div class="v-card-head"><span>Cumulative node executions</span><span class="v-mono" style="color:${s.color};font-weight:600">${esc(s.counts)}</span></div></div>
+          <div class="v-card" style="border-color:${s.color}"><div class="v-meta">Observed runtime trace (Step ${cur + 1}/4)</div><div class="v-code" style="margin-top:8px;white-space:pre-wrap;border-color:${s.color}">${esc(s.body)}</div></div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(steps.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
   const registry = {
     'rag-embedding-plot': mountEmbeddingPlot,
     'rag-two-table-retriever': mountTwoTableRetriever,
@@ -807,7 +1245,14 @@
     'devguard-architecture': mountDevGuardArchitecture,
     'mcp-architecture': mountMcpArchitecture,
     'mcp-transports': mountMcpTransports,
-    'mcp-langgraph-command': mountMcpLangGraphCommand
+    'mcp-langgraph-command': mountMcpLangGraphCommand,
+    'subgraphs-boundaries': mountSubgraphsBoundaries,
+    'graph-core-merge': mountGraphCoreMerge,
+    'conditional-routing-flow': mountConditionalRoutingFlow,
+    'bounded-loop-limit': mountBoundedLoopLimit,
+    'parallel-reducer-join': mountParallelReducerJoin,
+    'chatbot-add-messages': mountChatbotAddMessages,
+    'recovery-replay-flow': mountRecoveryReplayFlow
   };
 
   document.querySelectorAll('.visual-box[data-visual]').forEach(el => {

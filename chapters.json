@@ -344,12 +344,12 @@
     "number": 32,
     "slug": "32-subgraphs",
     "title": "Subgraphs and state boundaries",
-    "summary": "Package a reusable workflow with deliberate input/output boundaries.",
+    "summary": "Compose multi-step workflows with shared keys, disjoint wrapper boundaries, inherited checkpoints, interrupt(), and Command.PARENT.",
     "group": "Composition",
-    "status": "Planned",
-    "coverage": "Next active chapter",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (4 live receipts + interactive visual)",
+    "course_url": "https://docs.langchain.com/oss/python/langgraph/use-subgraphs",
+    "course_label": "LangGraph official Subgraphs docs & hands-on labs"
   },
   {
     "number": 33,
@@ -358,7 +358,7 @@
     "summary": "Schedule work for a runtime-sized collection and combine its outputs safely.",
     "group": "Composition",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active chapter",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },

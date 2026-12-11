@@ -1,6 +1,6 @@
 # AI Engineering Notes
 
-A public study handbook for Python, LangGraph, RAG, Human-in-the-Loop, MCP, and production-oriented AI engineering. **27 study chapters** (`01–25` and `30–31`) explain definitions, mental models, interactive step-through visuals, small code steps, runnable examples, and self-check exercises for readers learning each topic from first principles. Based on DSwithBappy’s course and guided labs. Explanations are original; receipts are sanitized historical learner outputs.
+A public study handbook for Python, LangGraph, RAG, Human-in-the-Loop, MCP, Subgraphs, and production-oriented AI engineering. **28 study chapters** (`01–25` and `30–32`) explain definitions, mental models, interactive step-through visuals, small code steps, runnable examples, and self-check exercises for readers learning each topic from first principles. Based on DSwithBappy’s course and guided labs. Explanations are original; receipts are sanitized historical learner outputs.
 
 Live teaching site: https://usmanrangrez.github.io/ai-engineering-notes/
 
@@ -9,7 +9,7 @@ Live teaching site: https://usmanrangrez.github.io/ai-engineering-notes/
 Open [Start here](https://usmanrangrez.github.io/ai-engineering-notes/start.html) for prerequisites and setup. The [offline examples](examples/) make no model calls; [author verification receipts](examples/VERIFIED.md) distinguish new executed examples from historical learner runs. Planned chapters remain outlines.
 
 ## Current checkpoint
-**DevGuard (Ch. `25`) is live** and **MCP Fundamentals & LangGraph Integration (Ch. `30–31`) are complete**. **Chapter `32`: Subgraphs & State Boundaries (`#29`)** is next. `13/18` original syllabus topics are fully complete (`#33` core tracing done; `#34` isolated threads done). Chapters `26–29` (deployment & TripMate) are intentionally deferred for later.
+**DevGuard (Ch. `25`) is live**, **MCP (Ch. `30–31`) is complete**, and **Subgraphs & State Boundaries (Ch. `32` / `#29`) is complete**. **Chapter `33`: `Send` / Dynamic Map-Reduce (`#30`)** is next. `14/18` original syllabus topics are fully complete (`#33` core tracing done; `#34` isolated threads done). Chapters `26–29` (deployment & TripMate) are intentionally deferred for later.
 
 ## Build locally
 Requires Python 3.10+; no third-party build packages.
@@ -73,8 +73,8 @@ Create the public repository, commit the reviewed source on main and push only a
 | [29. TripMate project study](chapters/29-tripmate.md) | Planned | Deferred for later |
 | [30. MCP fundamentals: stdio, Streamable HTTP & MCPAdapter](chapters/30-mcp.md) | Read | Completed hands-on (Ch-1 to Ch-3 live receipts + interactive visuals) |
 | [31. MCP integration with LangGraph & HITL](chapters/31-mcp-project.md) | Read | Architecture & code studied (live run receipt for `langgraph_mcp_agent.py` not logged) |
-| [32. Subgraphs and state boundaries](chapters/32-subgraphs.md) | Planned | Next active chapter |
-| [33. Send and dynamic map-reduce](chapters/33-send-map-reduce.md) | Planned | Not started; scope only |
+| [32. Subgraphs and state boundaries](chapters/32-subgraphs.md) | Read | Completed hands-on (4 live receipts + interactive visual) |
+| [33. Send and dynamic map-reduce](chapters/33-send-map-reduce.md) | Planned | Next active chapter |
 | [34. AgentWriter project study](chapters/34-agentwriter.md) | Planned | Not started; scope only |
 | [35. Guardrails and action constraints](chapters/35-guardrails.md) | Planned | Not started; scope only |
 | [36. Supervisor and multi-agent orchestration](chapters/36-supervisor.md) | Planned | Not started; scope only |

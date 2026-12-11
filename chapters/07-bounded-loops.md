@@ -1,76 +1,60 @@
 ## What it is and why it matters
-A reply can exceed the required word limit. One repair call might still be too long, so send it back to a deterministic checker. Unbounded repetition spends tokens without guaranteeing progress.
+An LLM reply can violate a hard requirement (for example, exceeding a 25-word limit). One repair call might still come back too long, so the workflow needs a **cycle** that sends the repaired draft back to a deterministic checker. Without an explicit cap, a stubborn failure can spin forever, burning tokens and latency.
 
 ::: concept Two separate safety bounds: Business Counter vs. Runtime `recursion_limit`
-- **Business counter (`attempts < max_repairs`):** checked in your router *after* the success check—produces a clean, normal exit with an explicit `unresolved` status when exhausted.
-- **`config={"recursion_limit": 20}`:** LangGraph's hard runtime super-step ceiling—raises `GraphRecursionError` to catch infinite-loop bugs.
+- **Business counter (`attempts < max_repairs`):** checked in your router *after* the success check — produces a clean, normal exit with an explicit `unresolved` status when exhausted.
+- **`config={"recursion_limit": 20}`:** LangGraph's hard runtime super-step ceiling — raises `GraphRecursionError` to catch infinite-loop bugs.
 :::
 
 ::: warning Stopping because a budget ran out is NOT approval
-Always check the **success condition before the budget-exhausted condition**, and record an explicit failure/escalation flag when exiting on budget exhaustion so an invalid draft is never mistaken for an approved reply.
+Always check the **success condition before the budget-exhausted condition**, and record an explicit unresolved/escalation status when exiting on budget exhaustion so a non-compliant draft is never mistaken for an approved reply.
 :::
 
-## Learn from the beginning
-**Prerequisite:** conditional edges. Your goal is to distinguish an acceptable result from a workflow that merely stopped consuming resources.
+## First-principles theory: cycles, counter ordering, and `recursion_limit`
 
-### Concept 1 — A loop is an edge back to earlier work
-A **loop** repeats a portion of the graph. A **bounded loop** has an explicit condition limiting repetitions. For a short support reply, check its word count, repair it if necessary, then check the new reply rather than assuming the repair worked.
+Toggle between **Clean repair (`max_repairs=2`)**, **Budget exhausted (`max_repairs=0`)**, and **Runtime backstop (`recursion_limit=1`)** below to trace every counter and exit path:
 
+::: visual bounded-loop-limit | Interactive walkthrough comparing clean bounded repair, budget exhaustion, and GraphRecursionError
+
+### 1. A graph loop is a backward edge plus a router
 ```text
-                     good --------------------> END
-START --> check ---- too long --> repair --+
-             ^                            |
-             +----------------------------+
-             | budget exhausted -------------> END (unresolved)
+                     valid ────────────────────▶ END
+START ─▶ check ─┬─── too long (budget left) ──▶ repair ──┐
+                │                                        │
+                ◀────────────────────────────────────────┘
+                └─── budget exhausted ─────────▶ END (unresolved)
 ```
+This is a **workflow cycle**, not recursive Python function calls. Each time `repair` runs, it must increment `attempts` and return the updated `reply` so the next `check` evaluates fresh data.
 
-The backward edge creates repetition; the router decides whether to traverse it. It is a workflow cycle, not recursive Python function calls. The repair node must increment a counter and return its new reply so the next check measures new data.
-
-### Concept 2 — Define the counter precisely
-Let `repair_attempts=0` mean the initial draft has not been repaired. With `max_repairs=2`, at most two repair operations are allowed; there can be three checks: initial, after repair one, after repair two.
+### 2. Order the router checks deliberately
+Let `attempts = 0` mean the initial draft has not been repaired yet. With `max_repairs = 2`, at most two repairs can execute (and up to three `check` runs: initial, after repair 1, after repair 2):
 
 ```python
-if state["reply_words"] <= WORD_LIMIT:
-    return "finish"
-if state["repair_attempts"] >= MAX_REPAIRS:
-    return "limit_exceeded"
-return "repair"
+def route(state: State) -> Literal["finish", "repair", "limit_exceeded"]:
+    if state["words"] <= state["word_limit"]:      # 1. Check SUCCESS first!
+        return "finish"
+    if state["attempts"] >= state["max_repairs"]:  # 2. Then check BUDGET
+        return "limit_exceeded"
+    return "repair"                                # 3. Otherwise retry
 ```
+Checking success *first* guarantees that if the final permitted repair succeeds, it exits as `"finish"` rather than `"limit_exceeded"`. Mapping both `"finish"` and `"limit_exceeded"` to `END` is valid, as long as your state or logs preserve *why* execution stopped.
 
-Order matters. If the last permitted repair succeeds, the success check should recognize it before the budget exit. **A budget exit is not approval.** Record or report an unresolved status rather than silently presenting an invalid reply as compliant. Mapping two exit labels to END is allowed, but logging the reason is still necessary.
+### 3. `recursion_limit` counts super-steps, not repair attempts
+Passing `config={"recursion_limit": 20}` caps **total graph super-steps** across all nodes — not words, tokens, seconds, or Python call-stack depth. Even a straight sequential graph with no loop will raise `GraphRecursionError` if `recursion_limit` is smaller than its node count.
+- **Without a checkpointer:** hitting `GraphRecursionError` aborts `invoke()` without returning a final state dict.
+- **With a checkpointer:** committed checkpoints from earlier super-steps remain saved for inspection and recovery.
 
-### Concept 3 — The runtime limit is an independent backstop
-`graph.invoke(input_state, config={"recursion_limit": 20})` puts a bound on graph super-steps, not words, model tokens, seconds, or exactly twenty repair calls. Other nodes also consume graph rounds. The runtime raises `GraphRecursionError` if execution cannot stop within the configured bound.
+### 4. Prompt invariant for LLM-backed repairs
+When an LLM performs `repair`, always feed it the **current reply** and the **exact violations** (e.g., *"35 words; limit is 25"*). Logging a short `prompt_hash` of the repair prompt confirms input bytes actually changed between attempts (an inspection aid, not proof that the edit improved quality).
 
-The business counter gives a controlled result with a known reason. The runtime limit catches a broken cycle even if your business guard is wrong. Without a checkpointer, a failing invoke does not return a normal final-state dictionary. With a checkpointer, previously saved state can still be inspected and recovered; the error does not mean every saved checkpoint was erased.
-
-## Build it in small pieces
-The [offline bounded-loop lab](../examples/07_bounded.py) shortens a reply by one word per repair. This deliberately simple repair makes repeated checks and the attempt count observable without LLM variation. Read the quality measure before deciding whether such a repair is appropriate: deleting words mechanically is not a safe support-writing strategy.
-
-When replacing repair with a model, include the current reply and actual violations in the prompt. A **prompt hash** is a short digest of prompt bytes used to compare prompts without printing their entire contents. A changed hash proves bytes changed, not that feedback was helpful. Hashing private data is not a complete anonymization scheme.
-
-## Check your understanding
-Predict the maximum number of repair START lines with a budget of two. Run the lab with an intentionally impossible word limit and observe the unresolved exit.
-
-::: question Exercise receipt: prove the guard
-Set max_repairs to zero. Paste the budget-exhausted line and show that no repair START line appears.
-:::
-::: question Exercise receipt: distinguish limits
-Temporarily set recursion_limit to one, catch GraphRecursionError, and paste its type. Explain why increasing it does not fix a missing business stop.
-:::
-
-
-## Runnable example and verified trace
-
-Offline lab (no API key or model call required; [setup guide](../start.html)):
-
-[Open the complete Python file](../examples/07_bounded.py). Run from the repository root:
+## Runnable offline example
+Offline lab (no API key or model call required; [setup guide](../start.html)): [open `07_bounded.py`](../examples/07_bounded.py). It shortens a reply by one word per repair so loop counters are deterministic without LLM variance (mechanical truncation is for testing control flow, not real writing).
 
 ```bash
 uv run examples/07_bounded.py
 ```
 
-::: question Complete runnable file — open after the small-step explanation
+::: question Complete runnable file — open after predicting how many times check and repair run
 ```python
 """Offline teaching example. Reconstructed and verified by the notes author.
 No API key, model call, or external side effect is required.
@@ -130,7 +114,6 @@ if __name__ == "__main__":
 :::
 
 Author verification output (elapsed times vary):
-
 ```text
 [  0.23s] check words=6/5 attempts=0/2
 [  0.23s] ROUTE repair
@@ -141,37 +124,10 @@ Author verification output (elapsed times vary):
 [  0.23s] FINAL acceptable=True
 ```
 
-| Trace observation | What it establishes |
-| --- | --- |
-| check appears twice | The repaired reply was actually checked again. |
-| attempt=1 and ROUTE finish | One repair met the target; the counter did not count the initial draft as a repair. |
-
-
-## Self-check answer
-
-Try the exercise predictions before opening this explanation.
-
-::: question Explain the mechanism and check your prediction
-With max_repairs=2, there are at most two repair executions, not two total node calls. A zero budget skips repair. Success should be tested before the exhausted-budget branch so a successful final attempt is accepted. Runtime limits count graph rounds.
-:::
-
 ## Historical learner lab record
+Lab run: `uv run 10_support_ticket_bounded.py`.
 
-```text
-draft_reply -> check_reply --valid--> END
-                  | too long, budget available
-                  v
-              repair_reply
-                  |
-                  +----------> check_reply
-```
-**Attempt guard:** a state-based business stop. **recursion_limit:** a runtime super-step backstop, not Python call-stack recursion depth and not a count of model retries.
-
-## Lab: file 10
-```bash
-uv run 10_support_ticket_bounded.py
-```
-Successful repair receipt:
+1. **Successful 1-attempt repair:**
 ```text
 [  1.11s] check_reply DONE words=35/25 repairs=0/2 too_long=True
 [  1.11s] route_reply words=35 repairs=0 -> repair
@@ -180,40 +136,45 @@ Successful repair receipt:
 [  2.17s] check_reply DONE words=24/25 repairs=1/2 too_long=False
 [  2.17s] route_reply words=24 repairs=1 -> finish
 ```
-Budget-exit receipt:
+
+2. **Budget-exhausted exit (`max_repairs=0`, impossible 1-word target):**
 ```text
 check_reply DONE words=46/1 repairs=0/0 too_long=True
 route_reply words=46 repairs=0 -> limit_exceeded
 FINAL WORD COUNT: 46/1
 ```
-Stopping is not approval. The reply still violated the target after the budget exit.
+Zero repairs ran, and the final word count (`46/1`) confirmed stopping ≠ compliance.
 
-## Runtime-backstop lab
-```python
-result = graph.invoke(initial_state, config={"recursion_limit": 1})
-```
+3. **Runtime backstop (`config={"recursion_limit": 1}`):**
 ```text
 understand_ticket DONE category='delivery' sentiment='negative'
 route_after_understanding -> diagnose_issue
 ✖ graph STOP: runtime step limit reached
 GraphRecursionError: Recursion limit of 1 reached without hitting a stop condition.
 ```
-Only the first processing super-step ran. With no checkpointer, the failed invoke does not return a final result. Earlier teaching shorthand “recursion_limit discards state” was too broad: a checkpointer can preserve committed state for inspection/recovery.
 
-## Prompt invariant
-A repair must receive the current reply and actionable violations. Log a hash of the complete repair prompt to check whether relevant input actually changed. A prompt hash is an inspection aid, not proof of improved output.
+## Mistakes and fixes
+- **Checking budget before checking success:** Causes a valid final repair to be falsely rejected as `limit_exceeded`. Always evaluate the success condition first.
+- **Treating `recursion_limit` as a business stop condition:** Increasing `recursion_limit` never fixes a missing counter or broken exit branch; it only delays `GraphRecursionError`.
+- **Claiming `recursion_limit` erases all state:** Without a checkpointer, `invoke()` raises before returning a dict; with a checkpointer, previously committed checkpoints remain preserved for inspection/recovery.
 
 ## In production
-Use an attempt cap and runtime backstop as separate safeguards for loops. Return an explicit exit reason. Retry transient provider errors separately from semantic revision; one configured layer should own backoff. SDK max_retries=1 can still allow a retry; it does not mean retries are disabled.
+Pair a state-based attempt cap (explicit exit reason + preserved violations) with a runtime `recursion_limit` backstop underneath. Keep transient network/provider retries separate from semantic revision loops — and remember `max_retries=1` on an LLM client still permits a retry, so assign backoff ownership to one layer deliberately.
 
 ## Interview questions
-::: question Can a sequential graph hit recursion_limit?
-Yes. It limits graph super-steps, so an excessively small value can stop an acyclic graph too.
+
+::: question Can a purely sequential graph (with zero loops) hit `GraphRecursionError`?
+Yes. `recursion_limit` counts graph super-steps across all nodes, not loop iterations or Python recursion depth. Setting `recursion_limit=1` on a 3-node sequential graph will raise `GraphRecursionError` after step 1.
 :::
-::: question What should a budget exit communicate?
-The process stopped without necessarily meeting its target. Preserve violations and the exit reason.
+
+::: question Why must a budget-exhausted exit record an explicit status rather than simply routing to `END`?
+Stopping because `attempts >= max_repairs` means the workflow ran out of budget, not that the output passed validation. Preserving an explicit exit reason and remaining violations prevents downstream code from sending an invalid reply as approved.
+:::
+
+::: question Why do we check `words <= word_limit` before `attempts >= max_repairs` in the router?
+So that if the last allowed repair succeeds (`attempts == max_repairs`), the router recognizes the passing result and exits cleanly as `"finish"` instead of misclassifying it as `"limit_exceeded"`.
 :::
 
 ## References
-- [Graph recursion limit](https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT)
-- [Checkpointers and recovery](https://docs.langchain.com/oss/python/langgraph/checkpointers)
+- [LangGraph `GRAPH_RECURSION_LIMIT` error reference](https://docs.langchain.com/oss/python/langgraph/errors/GRAPH_RECURSION_LIMIT)
+- [LangGraph checkpointers and recovery](https://docs.langchain.com/oss/python/langgraph/checkpointers)

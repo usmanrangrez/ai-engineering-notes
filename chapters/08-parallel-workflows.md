@@ -1,83 +1,61 @@
 ## What it is and why it matters
-Word counting and character counting both need the reply but do not need each other. They can run as sibling nodes. A combining node must wait for all the results it requires.
+Checking a support reply's word count and character count (or running an independent Security Audit and Policy RAG Audit in DevGuard) both read the same input and do not depend on each other. Running them one after another wastes wall-clock time. **Parallel fan-out** schedules independent sibling nodes in the same super-step, **reducers** safely merge concurrent writes to shared keys, and an explicit **AND-join** ensures the combining node waits for *every* required branch endpoint.
 
 ::: mental-model Super-step snapshots: siblings read the same frozen photo
-Every sibling node in a parallel fan-out reads the **exact same committed state snapshot** from the start of the super-step. Even if Branch A finishes 200ms before Branch B, Branch B cannot read Branch A's update until the super-step boundary commits both writes.
+Every sibling node in a parallel fan-out reads the **exact same committed state snapshot** from the start of the super-step. Even if Branch A finishes 200ms before Branch B, Branch B cannot see Branch A's update until the super-step **barrier** commits both writes.
 :::
 
 ::: warning Concurrent writes to the same key require a Reducer
-If two parallel nodes both return `{"events": [...]}` without a reducer (`Annotated[list[str], operator.add]`), LangGraph raises `InvalidUpdateError`. And with a reducer, each branch must return only its **new delta** (`["words checked"]`), never `state["events"] + ["words checked"]` (which duplicates history).
+If two parallel nodes both return `{"events": [...]}` without a reducer (`Annotated[list[str], operator.add]`), LangGraph raises `InvalidUpdateError`. And with a reducer, each branch must return only its **new delta** (`["words checked"]`) — never `state["events"] + ["words checked"]` (which duplicates history).
 :::
 
-## Learn from the beginning
-**Prerequisite:** state updates and graph edges. Your goal is to decide which operations are independent, which state each sees, and when a join can safely run.
+## First-principles theory: fan-out, reducers, and AND-joins
 
-### Concept 1 — Fan-out schedules independent siblings
-**Fan-out** means scheduling more than one branch from a source. **Siblings** are nodes scheduled in the same graph round. Counting words and counting characters can both read the original reply; neither needs the other's new result.
+Toggle between **With `operator.add` + AND-join** and **Without reducer (Crash)** below to trace frozen snapshots, the super-step barrier, and why concurrent writes conflict:
 
+::: visual parallel-reducer-join | Interactive walkthrough of parallel fan-out frozen snapshots, operator.add reducer vs InvalidUpdateError, and explicit AND-join
+
+### 1. Fan-out schedules siblings in one super-step
 ```python
 builder.add_edge(START, "count_words")
 builder.add_edge(START, "count_characters")
 ```
+Note the API rule: the **destination** of `add_edge` is always one string. Fan-out uses separate `add_edge` calls (`add_edge("x", ["a", "b"])` is invalid).
 
-The runtime can overlap these nodes. A 0.1-second wait and a 0.2-second wait should overlap; they do not imply a universal speedup for CPU work. Independent external calls also increase instantaneous request pressure. Two branches against the same model do not create a new rate-limit bucket.
-
-### Concept 2 — State updates become visible between rounds
+### 2. Wall-clock speed is NOT a data dependency
 ```text
-Round 1 input: {reply}
-   count_words ------------------> {reply_words}
-   count_characters -------------> {reply_chars}
-                 boundary: apply both updates
-Round 2 input: {reply, reply_words, reply_chars}
-   combine_checks
+Super-step 1 input: {reply}
+   count_words (0.1s) ──────────▶ {words, events: ["words checked"]}
+   count_characters (0.2s) ─────▶ {chars, events: ["characters checked"]}
+               ──── super-step barrier: apply both updates ────
+Super-step 2 input: {reply, words, chars, events}
+   combine
 ```
+Because both siblings read Super-step 1's frozen input, `count_characters` cannot read the newly computed `words` even though `count_words` finished first. If one node needs another node's output, connect them with an edge so they run in sequential super-steps.
 
-A faster sibling cannot publish a newly returned field into another sibling's current input. If count_characters reads reply_words, it gets an older value or a missing-key error. To depend on the new count, move the consumer after count_words with an edge. **Wall-clock completion is not a data dependency.**
+### 3. Reducers merge data; AND-joins coordinate control
+- **Data merge (`Annotated[list[str], operator.add]`):** tells LangGraph to concatenate returned deltas instead of raising `InvalidUpdateError`. Reducers are also useful across sequential steps whenever you want accumulation instead of replacement.
+- **Control join (`add_edge([branch_a, branch_b], "combine")`):** placing a **list in the first argument** creates an explicit **AND-join** that waits for *all* listed branch endpoints before scheduling `combine`.
 
-### Concept 3 — Merge data and join control separately
-A **reducer** combines state updates. `Annotated[list[str], operator.add]` attaches the list-concatenation rule to a state key. When both siblings return check_events, their contributions can be combined instead of conflicting.
-
+This matters most with **unequal branch depths**:
+```text
+START ─┬─▶ count_words ─▶ evaluate_word_limit ─┬─▶ combine_checks ─▶ END
+       └─▶ count_characters ───────────────────┘
+```
 ```python
-check_events: Annotated[list[str], operator.add]
-# Each branch returns a delta, not the accumulated history:
-return {"check_events": ["words checked"]}
+builder.add_edge("count_words", "evaluate_word_limit")
+builder.add_edge(["evaluate_word_limit", "count_characters"], "combine_checks")
 ```
+Using separate single-source edges instead of `["evaluate_word_limit", "count_characters"]` can schedule `combine_checks` in the *same* super-step as `evaluate_word_limit`, before `word_limit_passed` exists — a topology bug, not just a timing race.
 
-Returning `state["check_events"] + [new_event]` would duplicate previous history when the reducer appends it again. Without a reducer, one writer in a later step replaces the old value. Reducers can therefore be useful sequentially too. A reducer does not define when a downstream node runs: that is the edges' job.
-
-An **AND-join** waits for all listed branch endpoints:
-
-```python
-builder.add_edge(["count_words", "count_characters"], "combine_checks")
-```
-
-Use this explicit relationship when both are required. The list belongs in the first argument; the destination is one node name. With unequal branch depths, joining the true endpoints is especially important. A plain incoming edge can schedule a join while another prerequisite is still being computed in the same round.
-
-## Build it in small pieces
-The [offline parallel lab](../examples/08_parallel.py) provides two delayed counters and a join. Start with different output keys. Then add one accumulating events key with its reducer. Finally add a word-limit evaluation after counting words and move the AND-join to that branch's endpoint.
-
-## Check your understanding
-Predict whether events will necessarily be stored in completion-time order. Run the lab and compare timestamps with the event list. Store timestamps explicitly if chronology matters.
-
-::: question Exercise receipt: break the merge
-Remove the reducer while both siblings still write events. Paste InvalidUpdateError, then restore the reducer and explain why the error happens at write application.
-:::
-::: question Exercise receipt: repair a dependency
-Draw count_words → evaluate_word_limit and the list-source join with count_characters. Show that combine_checks receives word_limit_passed.
-:::
-
-
-## Runnable example and verified trace
-
-Offline lab (no API key or model call required; [setup guide](../start.html)):
-
-[Open the complete Python file](../examples/08_parallel.py). Run from the repository root:
+## Runnable offline example
+Offline lab (no API key or model call required; [setup guide](../start.html)): [open `08_parallel.py`](../examples/08_parallel.py).
 
 ```bash
 uv run examples/08_parallel.py
 ```
 
-::: question Complete runnable file — open after the small-step explanation
+::: question Complete runnable file — open after predicting whether events matches finish timestamps
 ```python
 """Offline teaching example. Reconstructed and verified by the notes author.
 No API key, model call, or external side effect is required.
@@ -134,7 +112,6 @@ if __name__ == "__main__":
 :::
 
 Author verification output (elapsed times vary):
-
 ```text
 [  0.22s] count_characters START
 [  0.22s] count_words START
@@ -143,34 +120,12 @@ Author verification output (elapsed times vary):
 [  0.43s] combine START words=5 chars=29
 [  0.43s] FINAL 5 words; 29 characters events=['characters checked', 'words checked']
 ```
-
-| Trace observation | What it establishes |
-| --- | --- |
-| Both counter START lines precede their DONE lines | The independent branches overlapped. |
-| combine START follows both DONE lines | The explicit AND-join waited for both required outputs. |
-
-
-## Self-check answer
-
-Try the exercise predictions before opening this explanation.
-
-::: question Explain the mechanism and check your prediction
-Siblings see the round input. Reducers combine returned deltas; joins coordinate scheduling. With an unequal-depth branch, join evaluate_word_limit and count_characters explicitly. Removing an events reducer makes concurrent writes conflict.
-:::
+Notice `events` listed `'characters checked'` before `'words checked'` even though `count_words` finished earlier — never trust parallel list order as a chronological timestamp log.
 
 ## Historical learner lab record
+Lab run: `uv run 11_support_ticket_parallel.py`.
 
-```text
-START --+--> count_words ------> evaluate_word_limit --+
-        |                                              +--> combine_checks -> END
-        +--> count_characters ------------------------+
-```
-**Barrier:** the boundary where a graph execution round completes and its updates become available to the next round.
-
-## Lab: file 11
-```bash
-uv run 11_support_ticket_parallel.py
-```
+1. **Overlapping 1s and 4s siblings (total wall time ~4s, not 5s):**
 ```text
 [  0.00s] ▶ count_characters START
 [  0.00s] ▶ count_words START
@@ -178,43 +133,34 @@ uv run 11_support_ticket_parallel.py
 [  4.01s] ■ count_characters DONE characters=133
 [  4.01s] ▶ combine_checks START words=24 characters=133
 ```
-Elapsed time was governed by the slow sibling, rather than adding one second and four seconds. Coarse identical timestamps alone are not a universal proof of simultaneity; the graph scheduling and overlapping intervals establish this lab's concurrency.
 
-## Can a sibling read the new word count?
-No. Siblings in the same super-step see the state from before that round. A faster count_words does not make its newly returned reply_words visible inside a still-running count_characters. An already-existing reply_words would be an older value. Add a dependency if the result is needed.
-
-## Reducer error and fix
+2. **Observed concurrent-write error before adding `Annotated[list[str], operator.add]`:**
 ```text
 InvalidUpdateError: At key 'check_events': Can receive only one value per step. Use an Annotated key to handle multiple values.
 ```
-```python
-check_events: Annotated[list[str], operator.add]
-# Each node returns only its new contribution:
-return {"check_events": ["count_words completed"]}
-```
-A reducer combines updates. Concurrent writes require a compatible combination strategy. Reducers are also useful for accumulation across sequential steps; “if and only if concurrent” was an incorrect earlier simplification. Without an accumulating reducer, a later list replaces the prior list.
 
-## Unequal branch depths
-```python
-builder.add_edge(START, "count_words")
-builder.add_edge(START, "count_characters")
-builder.add_edge("count_words", "evaluate_word_limit")
-builder.add_edge(["evaluate_word_limit", "count_characters"], "combine_checks")
-```
-The list in the first position is an AND-join. Separate incoming edges are not a reliable substitute for an explicit all-sources join across unequal depths. In the faulty shape, combine_checks could run in the same round as evaluate_word_limit and lack word_limit_passed; it is not simply “the one-second branch outran the four-second branch.”
-
-The destination of add_edge is one string. Fan-out uses separate edges; `add_edge("x", ["a", "b"])` is invalid.
+## Mistakes and fixes
+- **Missing reducer on a shared list key:** Raises `InvalidUpdateError` at the super-step barrier. Fix by annotating `Annotated[list[str], operator.add]` and returning only the new delta (`{"check_events": ["count_words completed"]}`).
+- **Returning `state["events"] + [new_item]` with `operator.add`:** Duplicates all prior history on every step. Always return only the delta.
+- **Joining unequal branches with separate `add_edge` calls:** Can trigger the join node early before the deeper branch finishes. Always pass the true branch endpoints as a list in the first argument: `add_edge(["evaluate_word_limit", "count_characters"], "combine_checks")`.
+- **Trying `add_edge("x", ["a", "b"])` for fan-out:** Invalid; use two separate `add_edge` calls.
 
 ## In production
-Keep genuinely independent reviews concurrent, cap request pressure, and combine only after required branch endpoints complete. Accumulated list order is not a trustworthy chronological event log; our output listed character completion before word completion despite the reverse finishing times.
+Parallelize genuinely independent I/O or evaluation branches, but remember concurrent LLM branches share the same provider rate-limit bucket (cap fan-out width). Tag reducer-merged items with explicit identifiers (or timestamps) rather than relying on list index order.
 
 ## Interview questions
-::: question What does add_edge([a, b], join) mean?
-Wait for both named sources before scheduling join.
+
+::: question What does `builder.add_edge(["a", "b"], "join")` do?
+It creates an explicit **AND-join**: LangGraph waits until both `"a"` and `"b"` have completed before scheduling `"join"`.
 :::
-::: question Why didn't the four-second sleep cause the missing-state bug by itself?
-Updates become visible at super-step boundaries. The graph's dependency shape, not just wall-clock speed, determined what state the consumer saw.
+
+::: question Why can't a slower parallel sibling read a field written by a faster sibling in the same super-step?
+Every sibling in a super-step reads the same frozen state snapshot from the start of that round. Returned updates are only committed and made visible at the super-step barrier, regardless of wall-clock completion order.
+:::
+
+::: question Why does returning `state["events"] + [item]` break when `events` uses `operator.add`?
+LangGraph's `operator.add` reducer already concatenates the existing `state["events"]` with the node's returned list. Returning the full history plus the new item appends the entire old list a second time, duplicating entries.
 :::
 
 ## References
-- [Graph API: super-steps, reducers and edges](https://docs.langchain.com/oss/python/langgraph/graph-api)
+- [LangGraph Graph API: super-steps, reducers, and edges](https://docs.langchain.com/oss/python/langgraph/graph-api)
