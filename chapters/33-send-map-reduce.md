@@ -202,6 +202,6 @@ Pass `config={"max_concurrency": N}` into `graph.invoke(...)` or `graph.ainvoke(
 :::
 
 ## References
-- [LangGraph Graph API — Map-Reduce & `Send`](https://docs.langchain.com/oss/python/langgraph/graph-api#send)
+- [LangGraph Graph API — Map-Reduce & Send](https://docs.langchain.com/oss/python/langgraph/graph-api#send)
 - [LangGraph Workflows & Agents (Orchestrator–Worker pattern)](https://docs.langchain.com/oss/python/langgraph/workflows-agents#orchestrator-worker)
 - [Course repository](https://github.com/entbappy/Complete-Agentic-AI-Course)

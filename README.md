@@ -1,6 +1,6 @@
 # AI Engineering Notes
 
-A public study handbook for Python, LangGraph, RAG, Human-in-the-Loop, MCP, Subgraphs, `Send` Map-Reduce, and production-oriented AI engineering. **29 study chapters** (`01–25` and `30–33`) explain definitions, mental models, interactive step-through visuals, small code steps, runnable examples, and self-check exercises for readers learning each topic from first principles. Based on DSwithBappy’s course and guided labs. Explanations are original; receipts are sanitized historical learner outputs.
+A public study handbook for Python, LangGraph, RAG, Human-in-the-Loop, MCP, Subgraphs, `Send` Map-Reduce, Guardrails, and production-oriented AI engineering. **30 study chapters** (`01–25`, `30–33`, and `35`) explain definitions, mental models, interactive step-through visuals, small code steps, runnable examples, and self-check exercises for readers learning each topic from first principles. Based on DSwithBappy’s course and guided labs. Explanations are original; receipts are sanitized historical learner outputs.
 
 Live teaching site: https://usmanrangrez.github.io/ai-engineering-notes/
 
@@ -9,7 +9,7 @@ Live teaching site: https://usmanrangrez.github.io/ai-engineering-notes/
 Open [Start here](https://usmanrangrez.github.io/ai-engineering-notes/start.html) for prerequisites and setup. The [offline examples](examples/) make no model calls; [author verification receipts](examples/VERIFIED.md) distinguish new executed examples from historical learner runs. Planned chapters remain outlines.
 
 ## Current checkpoint
-**DevGuard (Ch. `25`) is live**, **MCP (Ch. `30–31`)**, **Subgraphs (Ch. `32` / `#29`)**, and **`Send` / Dynamic Map-Reduce (Ch. `33` / `#30`) are complete**. **Chapter `35`: Guardrails & Action Constraints** is next (Ch. `34` AgentWriter is deferred for later). `15/18` original syllabus topics are fully complete (`#33` core tracing done; `#34` isolated threads done). Chapters `26–29` (deployment & TripMate) are intentionally deferred for later.
+**DevGuard (Ch. `25`) is live**, **MCP (Ch. `30–31`)**, **Subgraphs (Ch. `32` / `#29`)**, **`Send` / Dynamic Map-Reduce (Ch. `33` / `#30`)**, and **Guardrails & Action Constraints (Ch. `35`) are complete**. **Chapter `36`: Supervisor & Multi-Agent Orchestration** is next (Ch. `34` AgentWriter is deferred for later). `15/18` original syllabus topics are fully complete (`#33` core tracing done; `#34` isolated threads done). Chapters `26–29` (deployment & TripMate) are intentionally deferred for later.
 
 ## Build locally
 Requires Python 3.10+; no third-party build packages.
@@ -76,8 +76,8 @@ Create the public repository, commit the reviewed source on main and push only a
 | [32. Subgraphs and state boundaries](chapters/32-subgraphs.md) | Read | Completed hands-on (4 live receipts + interactive visual) |
 | [33. Send and dynamic map-reduce](chapters/33-send-map-reduce.md) | Read | Completed hands-on (3 live receipts + interactive visual) |
 | [34. AgentWriter project study](chapters/34-agentwriter.md) | Planned | Deferred for later |
-| [35. Guardrails and action constraints](chapters/35-guardrails.md) | Planned | Next active chapter |
-| [36. Supervisor and multi-agent orchestration](chapters/36-supervisor.md) | Planned | Not started; scope only |
+| [35. Guardrails and action constraints](chapters/35-guardrails.md) | Read | Completed hands-on (6 lab receipts + interactive visual) |
+| [36. Supervisor and multi-agent orchestration](chapters/36-supervisor.md) | Planned | Next active chapter |
 | [37. Harness engineering](chapters/37-harness.md) | Planned | Not started; scope only |
 | [38. Production loop engineering](chapters/38-production-loops.md) | Planned | Not started; scope only |
 | [39. Memory across conversations](chapters/39-long-term-memory.md) | Planned | Not started; scope only |

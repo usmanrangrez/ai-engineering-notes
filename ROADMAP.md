@@ -3,9 +3,9 @@
 Follow DSwithBappy’s course order as the backbone, insert prerequisites where needed, and audit anything the original syllabus leaves uncovered. Do not restart completed lessons.
 
 ## Current checkpoint
-**Completed:** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), Chapter `32` (**Subgraphs & State Boundaries**, `#29`), and Chapter `33` (**`Send` / Dynamic Map-Reduce**, `#30`).
+**Completed:** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), Chapter `32` (**Subgraphs & State Boundaries**, `#29`), Chapter `33` (**`Send` / Dynamic Map-Reduce**, `#30`), and Chapter `35` (**Guardrails & Action Constraints**).
 
-**Active next:** **Chapter `35` — Guardrails & Action Constraints**, followed by **Chapter `36` — Supervisor & Multi-Agent Orchestration**. *(Chapter `34` — AgentWriter — is deferred for later.)*
+**Active next:** **Chapter `36` — Supervisor & Multi-Agent Orchestration**, followed by **Chapter `39` — Shared Long-Term Memory across Threads**. *(Chapter `34` — AgentWriter — remains deferred for later.)*
 
 *(Chapters `26–29` — Docker/AWS/CI, Render, FastAPI+PostgreSQL, TripMate — are intentionally deferred for later.)*
 
@@ -34,11 +34,10 @@ Follow DSwithBappy’s course order as the backbone, insert prerequisites where 
 | 35 | Recruitment capstone | Planned (Ch. 54) |
 
 ## Active learning order ahead
-1. **Now — Chapter `35`:** Guardrails & Action Constraints *(Ch. `34` AgentWriter deferred for later)*
-2. **Chapter `36`:** Supervisor & Multi-Agent Orchestration
-3. **Chapter `39`:** Shared Long-Term Memory across Threads *(closes `#34`)*
-4. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
-5. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
+1. **Now — Chapter `36`:** Supervisor & Multi-Agent Orchestration *(Ch. `34` AgentWriter deferred for later)*
+2. **Chapter `39`:** Shared Long-Term Memory across Threads *(closes `#34`)*
+3. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
+4. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
 
 ## Intentionally deferred chapters (for later)
 - **Chapters `26–29`:** Docker/AWS/CI, Render, FastAPI + PostgreSQL, TripMate project study

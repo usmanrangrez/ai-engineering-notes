@@ -377,12 +377,12 @@
     "number": 35,
     "slug": "35-guardrails",
     "title": "Guardrails and action constraints",
-    "summary": "Make validation and authorization concrete at the right boundaries.",
+    "summary": "Enforce deterministic and model-based guardrails with LangChain v1 PIIMiddleware, decorator and wrap hooks, action caps, and HumanInTheLoopMiddleware.",
     "group": "Reliability",
-    "status": "Planned",
-    "coverage": "Next active chapter",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (6 lab receipts + interactive visual)",
+    "course_url": "https://docs.langchain.com/oss/python/langchain/guardrails",
+    "course_label": "LangChain official Guardrails & Middleware docs + hands-on labs"
   },
   {
     "number": 36,
@@ -391,7 +391,7 @@
     "summary": "Coordinate specialist work while retaining clear control and accountability.",
     "group": "Composition",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active chapter",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },
