@@ -355,12 +355,12 @@
     "number": 33,
     "slug": "33-send-map-reduce",
     "title": "Send and dynamic map-reduce",
-    "summary": "Schedule work for a runtime-sized collection and combine its outputs safely.",
+    "summary": "Spawn N parallel workers at runtime with Send, merge outputs with operator.add, cap bursts with max_concurrency, and guard empty lists.",
     "group": "Composition",
-    "status": "Planned",
-    "coverage": "Next active chapter",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (3 live receipts + interactive visual)",
+    "course_url": "https://docs.langchain.com/oss/python/langgraph/graph-api#send",
+    "course_label": "LangGraph official Send API docs & hands-on Orchestrator-Worker labs"
   },
   {
     "number": 34,
@@ -369,7 +369,7 @@
     "summary": "Apply generation, review, subgraphs, and streaming in a coordinated writing application.",
     "group": "Project studies",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Deferred for later",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },
@@ -380,7 +380,7 @@
     "summary": "Make validation and authorization concrete at the right boundaries.",
     "group": "Reliability",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active chapter",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },

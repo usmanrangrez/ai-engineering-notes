@@ -3,14 +3,14 @@
 Follow DSwithBappy’s course order as the backbone, insert prerequisites where needed, and audit anything the original syllabus leaves uncovered. Do not restart completed lessons.
 
 ## Current checkpoint
-**Completed:** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), and Chapter `32` (**Subgraphs & State Boundaries**, `#29`).
+**Completed:** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), Chapter `32` (**Subgraphs & State Boundaries**, `#29`), and Chapter `33` (**`Send` / Dynamic Map-Reduce**, `#30`).
 
-**Active next:** **Chapter `33` — `Send` / Dynamic Map-Reduce (`#30`)**, followed by **Chapter `35` — Guardrails & Action Constraints**.
+**Active next:** **Chapter `35` — Guardrails & Action Constraints**, followed by **Chapter `36` — Supervisor & Multi-Agent Orchestration**. *(Chapter `34` — AgentWriter — is deferred for later.)*
 
 *(Chapters `26–29` — Docker/AWS/CI, Render, FastAPI+PostgreSQL, TripMate — are intentionally deferred for later.)*
 
 ## Original 18-topic checklist
-`14/18` original topics are fully complete (`#33` core tracing done; `#34` isolated threads done). This is distinct from the 54-chapter expanded roadmap.
+`15/18` original topics are fully complete (`#33` core tracing done; `#34` isolated threads done). This is distinct from the 54-chapter expanded roadmap.
 
 | Original topic | Scope | Status |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Follow DSwithBappy’s course order as the backbone, insert prerequisites where 
 | 27 | Streaming | Complete (refreshed hands-on) |
 | 28 | Human-in-the-loop | Complete |
 | 29 | Subgraphs | Complete |
-| 30 | Send / map-reduce | Next (Ch. 33) |
+| 30 | Send / map-reduce | Complete |
 | 31 | Tool calling as a graph | Complete |
 | 32 | ReAct from scratch | Complete |
 | 33 | LangSmith observability | Core tracing complete; hosted eval pending (Ch. 40) |
@@ -34,12 +34,11 @@ Follow DSwithBappy’s course order as the backbone, insert prerequisites where 
 | 35 | Recruitment capstone | Planned (Ch. 54) |
 
 ## Active learning order ahead
-1. **Now — Chapter `33`:** `Send` / Dynamic Map-Reduce (Orchestrator–Worker) (`#30`)
-2. **Chapter `35`:** Guardrails & Action Constraints
-3. **Chapter `36`:** Supervisor & Multi-Agent Orchestration
-4. **Chapter `39`:** Shared Long-Term Memory across Threads *(closes `#34`)*
-5. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
-6. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
+1. **Now — Chapter `35`:** Guardrails & Action Constraints *(Ch. `34` AgentWriter deferred for later)*
+2. **Chapter `36`:** Supervisor & Multi-Agent Orchestration
+3. **Chapter `39`:** Shared Long-Term Memory across Threads *(closes `#34`)*
+4. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
+5. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
 
 ## Intentionally deferred chapters (for later)
 - **Chapters `26–29`:** Docker/AWS/CI, Render, FastAPI + PostgreSQL, TripMate project study

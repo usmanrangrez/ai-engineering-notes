@@ -1230,6 +1230,90 @@
     render();
   }
 
+  /* 23. Dynamic Send / Map-Reduce Walkthrough (Ch 33) */
+  function mountSendMapReduce(root) {
+    const sets = {
+      two: {
+        label: '2 files (N=2)',
+        files: ['auth.py', 'api.py'],
+        uncapped: '~1.0s',
+        capped: '~1.0s (1 batch of 2)'
+      },
+      four: {
+        label: '4 files (N=4)',
+        files: ['auth.py', 'billing.py', 'rag.py', 'api.py'],
+        uncapped: '1.01s (verified live)',
+        capped: '2.01s (verified live · 2 batches)'
+      }
+    };
+    const stepTabs = ['1. Plan', '2. Send Map', '3. Parallel Workers', '4. operator.add Reduce'];
+    let size = 'four', cur = 0;
+    function render() {
+      const cfg = sets[size];
+      const n = cfg.files.length;
+      const tickets = cfg.files.map(f => `Send("review_file", {"file": "${f}"})`).join('\n');
+      const workerReturns = cfg.files.map(f => `worker("${f}") -> {"findings": ["${f}: OK"]}`).join('\n');
+      const merged = cfg.files.map(f => `"${f}: OK"`).join(', ');
+      const frames = [
+        {
+          badge: `RUNTIME N = ${n}`,
+          color: 'var(--accent)',
+          leftTitle: 'Parent state enters dispatcher',
+          left: `state["files"] = ${JSON.stringify(cfg.files)}\n\nCompile-time graph has ONLY 1 worker node ("review_file") —\nnot ${n} hardcoded nodes!`,
+          rightTitle: 'Empty-list guard check',
+          right: `if not state["files"]:\n    return "summarize"   # prevents skipping reduce!\n\nlen(files) == ${n} -> ready to print ${n} Send tickets.`,
+          foot: `<strong>Step 1 — Plan / Input (N=${n}):</strong> Graph topology stays identical whether runtime input has 2 files, 4 files, or 10 sub-questions.`
+        },
+        {
+          badge: `${n} SEND TICKETS`,
+          color: 'var(--v-alt)',
+          leftTitle: 'Dispatcher returns list[Send]',
+          left: `DISPATCHER CREATED ${n} SEND TASKS:\n${tickets}`,
+          rightTitle: 'Each ticket carries private WorkerState',
+          right: `Each Send() isolates one item:\n  {"file": "..."} (NOT full ParentState)\n\npath_map on add_conditional_edges is optional\nbecause Send already names "review_file".`,
+          foot: `<strong>Step 2 — Dynamic Map:</strong> <code>add_conditional_edges</code> accepts <code>list[Send]</code> and schedules ${n} independent copies of the single <code>review_file</code> recipe.`
+        },
+        {
+          badge: `PARALLEL (${cfg.uncapped})`,
+          color: 'var(--v-warn)',
+          leftTitle: `${n} workers run concurrently`,
+          left: `${workerReturns}\n\nEach returns a 1-item list [finding] for operator.add!`,
+          rightTitle: 'Rate-limit throttling (max_concurrency)',
+          right: `Uncapped wall time:      ${cfg.uncapped}\nmax_concurrency=2 time:  ${cfg.capped}\n\nThrottle bursts via config={"max_concurrency": 2}\nwith ZERO graph code changes.`,
+          foot: `<strong>Step 3 — Parallel Workers:</strong> Workers return 1-item lists so <code>operator.add</code> merges cleanly. Use <code>max_concurrency</code> to protect LLM rate limits.`
+        },
+        {
+          badge: 'REDUCED -> END',
+          color: 'var(--v-ok)',
+          leftTitle: 'Serving tray (operator.add reducer)',
+          left: `findings: Annotated[list[str], operator.add]\n\nCombined tray (${n} items):\n[${merged}]`,
+          rightTitle: 'Single waiter (summarize / combine)',
+          right: `-> [SUMMARIZE] received ${n} findings\n\nJoins all ${n} results into state["summary"] -> END.`,
+          foot: `<strong>Step 4 — Reduce:</strong> Once all ${n} spawned workers complete, one <code>summarize</code> / <code>combine</code> node reads the merged reducer list and finishes.`
+        }
+      ];
+      const f = frames[cur];
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Choose runtime batch size">${Object.keys(sets).map(k => `<button type="button" class="v-btn ${k === size ? 'active' : ''}" aria-pressed="${k === size}" data-sz="${k}">${esc(sets[k].label)}</button>`).join('')}</div>
+          <div class="v-tabs" role="group" aria-label="Map-Reduce steps">
+            ${stepTabs.map((t, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(t)}</button>`).join('')}
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === stepTabs.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card"><div class="v-card-head"><span>${esc(f.leftTitle)}</span><span class="v-badge" style="color:${f.color};border-color:${f.color}">${esc(f.badge)}</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap">${esc(f.left)}</div></div>
+          <div class="v-card" style="border-color:${f.color}"><div class="v-card-head"><span style="color:${f.color}">${esc(f.rightTitle)}</span><span class="v-mono v-muted">Step ${cur + 1}/4</span></div><div class="v-code" style="margin-top:8px;white-space:pre-wrap;border-color:${f.color}">${esc(f.right)}</div></div>
+        </div>
+        <div class="v-foot">${f.foot}</div>`;
+      root.querySelectorAll('[data-sz]').forEach(b => b.addEventListener('click', () => { size = b.dataset.sz; render(); }));
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(stepTabs.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
   const registry = {
     'rag-embedding-plot': mountEmbeddingPlot,
     'rag-two-table-retriever': mountTwoTableRetriever,
@@ -1252,7 +1336,8 @@
     'bounded-loop-limit': mountBoundedLoopLimit,
     'parallel-reducer-join': mountParallelReducerJoin,
     'chatbot-add-messages': mountChatbotAddMessages,
-    'recovery-replay-flow': mountRecoveryReplayFlow
+    'recovery-replay-flow': mountRecoveryReplayFlow,
+    'send-map-reduce': mountSendMapReduce
   };
 
   document.querySelectorAll('.visual-box[data-visual]').forEach(el => {

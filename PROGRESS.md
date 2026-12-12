@@ -1,9 +1,9 @@
 # Learning progress
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Current position
-Core chatbot building blocks (Chapters `01–24`), the integrated resume project **DevGuard** (Chapter `25` — live), **Model Context Protocol (MCP)** fundamentals & LangGraph integration (Chapters `30–31`), and **Subgraphs & State Boundaries** (Chapter `32` / `#29`) are complete:
+Core chatbot building blocks (Chapters `01–24`), the integrated resume project **DevGuard** (Chapter `25` — live), **Model Context Protocol (MCP)** fundamentals & LangGraph integration (Chapters `30–31`), **Subgraphs & State Boundaries** (Chapter `32` / `#29`), and **`Send` / Dynamic Map-Reduce** (Chapter `33` / `#30`) are complete:
 - **RAG in LangGraph (Ch. `23` / Video 20 / Part 8):** `26_support_ticket_rag.py`
 - **Human-in-the-Loop (Ch. `24` / Video 21 / Part 9 / `#28`):** `27_support_ticket_hitl.py` (safe tool vs. sensitive `issue_refund` with `interrupt()`, `Command(resume=...)`, and Approve / Edit / Reject paths)
 - **Persistence (`#26` — redone hands-on, Ch. `12–15`):** `28_persistence_basics.py`, `29_persistence_time_travel.py` (`4 → 7` checkpoints fork), and `30_persistence_sqlite.py` (`SqliteSaver` across separate Python processes)
@@ -11,14 +11,14 @@ Core chatbot building blocks (Chapters `01–24`), the integrated resume project
 - **Integrated Resume Project — DevGuard (Ch. `25` — LIVE):** Full-stack AI PR & Engineering Policy Review Workbench combining parallel security + RAG audits, Pydantic contracts, SQLite persistence, SSE streaming, FastAPI backend, and React frontend with HITL Approve / Edit / Reject. Live: https://dev-guard-ecru.vercel.app/ · GitHub: https://github.com/usmanrangrez/DevGuard
 - **MCP Fundamentals & LangGraph Integration (Ch. `30–31` — DONE):** Local `stdio` `FastMCP` server + raw `mcp` client (`Ch-1`), `Streamable HTTP` + MCP Inspector + multi-server `from langchain.mcp import MCPAdapter` (`Ch-2`), third-party `uvx` (`duckduckgo-mcp-server`) + remote HTTPS MCP (`https://docs.langchain.com/mcp`) (`Ch-3`), and LangGraph `StateGraph` + `Command(goto=..., update=...)` + `interrupt()` vs. `create_agent` (`Ch-4`; live run receipt for `langgraph_mcp_agent.py` was not logged).
 - **Subgraphs & State Boundaries (Ch. `32` / `#29` — DONE):** Verified Pattern A (Shared Keys), Pattern B (Disjoint Wrapper), parent checkpointer inheritance + `interrupt()` replay (`32b_subgraph_interrupt.py`), and `Command.PARENT` fraud-escalation short-circuit (`32c_subgraph_command_parent.py`).
+- **`Send` / Dynamic Map-Reduce (Ch. `33` / `#30` — DONE):** Verified uncapped `4`-worker parallel `Send` fan-out (`1.01s`), `config={"max_concurrency": 2}` rolling batches (`2.01s`, zero graph changes), and live Groq Orchestrator–Worker (`33b_send_groq_orchestrator.py`: `1` Pydantic `Plan` + `3` parallel workers + `0` combine calls in `1.71s`).
 
 **Next (Active Roadmap):**
-1. **Chapter `33`:** `Send` / Dynamic Map-Reduce (Orchestrator–Worker) (`#30`)
-2. **Chapter `35`:** Guardrails & Action Constraints
-3. **Chapter `36`:** Supervisor & Multi-Agent Orchestration
-4. **Chapter `39`:** Shared Long-Term Memory across Threads (`#34`)
-5. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
-6. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
+1. **Chapter `35`:** Guardrails & Action Constraints *(Ch. `34` AgentWriter is deferred for later)*
+2. **Chapter `36`:** Supervisor & Multi-Agent Orchestration
+3. **Chapter `39`:** Shared Long-Term Memory across Threads (`#34`)
+4. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
+5. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
 
 *(Intentionally deferred for later at learner request: Chapters `26–29` [Docker/AWS/CI, Render, FastAPI+PostgreSQL, TripMate], `34` [AgentWriter], `37–38` [Harness & Production Loops], `41` [LLM Gateways], and `42–53` [Advanced RAG & Cloud/Multimodal projects].)*
 
@@ -27,7 +27,7 @@ The learner confirmed a two-case LangSmith dataset and ran a local evaluator. No
 ## Course backbone
 DSwithBappy’s playlist: https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB
 
-Core backend coverage through numbered video 21 / chatbot Part 9, the integrated full-stack project (DevGuard, Ch. `25`), MCP (Ch. `30–31`), and Subgraphs & State Boundaries (Ch. `32`) are complete. Next is Chapter `33` (`Send` / Dynamic Map-Reduce). Deferred chapters (`26–29`, `34`, `37–38`, `41`, `42–53`) remain on the Planned roadmap for later.
+Core backend coverage through numbered video 21 / chatbot Part 9, the integrated full-stack project (DevGuard, Ch. `25`), MCP (Ch. `30–31`), Subgraphs & State Boundaries (Ch. `32`), and `Send` / Dynamic Map-Reduce (Ch. `33`) are complete. Next is Chapter `35` (Guardrails & Action Constraints). Deferred chapters (`26–29`, `34`, `37–38`, `41`, `42–53`) remain on the Planned roadmap for later.
 
 ## Original syllabus
 | Original topic | Scope | Status |
@@ -44,14 +44,14 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
 | 27 | Streaming | Complete (refreshed hands-on) |
 | 28 | Human-in-the-loop | Complete |
 | 29 | Subgraphs | Complete |
-| 30 | Send / map-reduce | Next (Ch. 33) |
+| 30 | Send / map-reduce | Complete |
 | 31 | Tool calling as a graph | Complete |
 | 32 | ReAct from scratch | Complete |
 | 33 | LangSmith observability | Core tracing complete; hosted eval pending (Ch. 40) |
 | 34 | Memory across threads | Isolated threads done; shared long-term memory planned (Ch. 39) |
 | 35 | Recruitment capstone | Planned (Ch. 54) |
 
-14/18 original topics fully complete (with `#33` core tracing complete and `#34` isolated threads done). This is separate from the 54-chapter expanded roadmap.
+15/18 original topics fully complete (with `#33` core tracing complete and `#34` isolated threads done). This is separate from the 54-chapter expanded roadmap.
 
 ## Notes chapters
 - 01. Async Python for agents: Read — Prior completion recorded; original receipt unavailable
@@ -86,9 +86,9 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
 - 30. MCP fundamentals: stdio, Streamable HTTP & MCPAdapter: Read — Completed hands-on (Ch-1 to Ch-3 live receipts + interactive visuals)
 - 31. MCP integration with LangGraph & HITL: Read — Architecture & code studied (live run receipt for `langgraph_mcp_agent.py` not logged)
 - 32. Subgraphs and state boundaries: Read — Completed hands-on (4 live receipts + interactive visual)
-- 33. Send and dynamic map-reduce: Planned — Next active chapter
+- 33. Send and dynamic map-reduce: Read — Completed hands-on (3 live receipts + interactive visual)
 - 34. AgentWriter project study: Planned — Deferred for later
-- 35. Guardrails and action constraints: Planned — Active roadmap
+- 35. Guardrails and action constraints: Planned — Next active chapter
 - 36. Supervisor and multi-agent orchestration: Planned — Active roadmap
 - 37. Harness engineering: Planned — Deferred for later
 - 38. Production loop engineering: Planned — Deferred for later
@@ -137,6 +137,10 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
   - `32_subgraphs.py` Pattern B (Disjoint Wrapper): `Subgraph saw keys ['query']`, wrapper received `{'query': ..., 'internal_notes': [...], 'verdict': 'APPROVED: within 30-day return window'}` and projected `{'user_question': 'Can I return my order after 25 days?', 'final_answer': 'APPROVED: within 30-day return window'}`.
   - `32b_subgraph_interrupt.py`: Call 1 ran `check_amount` + `human_gate` and paused with `Interrupt(value={'order_id': 'ORD-42', 'amount': 120}, id='<INTERRUPT_ID>', response_schema=None)`; Call 2 skipped `check_amount` (`1` run total), replayed `human_gate` (`2` runs total), and returned `{'order_id': 'ORD-42', 'amount': 120, 'status': 'APPROVED'}`.
   - `32c_subgraph_command_parent.py`: TEST 1 (`$120`) ran `fraud_check -> issue_refund -> send_receipt` (`verdict='REFUND_ISSUED'`, `alert='RECEIPT_SENT'`); TEST 2 (`$5000`) jumped via `Command(goto='escalate_fraud', update={'alert': 'FRAUD_BLOCKED'}, graph=Command.PARENT)` skipping `issue_refund` and `send_receipt` (`verdict='ESCALATED_TO_SECURITY'`, `alert='FRAUD_BLOCKED'`).
+- `Send` / Dynamic Map-Reduce (Ch. `33`, `<PROJECT_ROOT>/support_ticket/`, Python `3.14.4`):
+  - `33_send_map_reduce.py` (uncapped): `DISPATCHER CREATED 4 SEND TASKS`, 4 parallel workers (`auth.py`, `billing.py`, `rag.py`, `api.py`, `time.sleep(1)` each) -> `-> [SUMMARIZE] received 4 findings`, `ELAPSED: 1.01s`, merged all 4 findings + joined summary.
+  - `33_send_map_reduce.py` (`config={"max_concurrency": 2}`): same 4 workers in 2 rolling batches -> `ELAPSED: 2.01s`, identical final state, zero graph code changes.
+  - `33b_send_groq_orchestrator.py` (Groq `openai/gpt-oss-120b`, `reasoning_effort="low"`, Pydantic `Plan`, `max_concurrency=2`): topic `"FastAPI security checklist"` -> `planner` generated 3 distinct sub-questions -> `DISPATCHING 3 PARALLEL GROQ WORKERS` -> `-> [COMBINE] merging 3 sections`, `ELAPSED: 1.71s` (`1` planner + `3` workers + `0` combine).
 
 ## Environment record
 Use Python `3.14.x` and `uv` in the learner's existing project. Public notes use `<PROJECT_ROOT>` / `<MCP_PROJECT_ROOT>`; no real local paths are published. Observed package checkpoints: `langchain-core 1.8.4`, `langsmith 0.16.0`, `langchain-groq 1.2.1` (LangSmith checkpoint); `fastmcp 4.2.7`, `langchain 1.5.2` with `langchain[mcp]` (MCP checkpoint). Active verified models: Groq `openai/gpt-oss-120b` (`reasoning_effort="low"`) for chat and Google `gemini-embedding-001` (`3072` dims) for embeddings.
