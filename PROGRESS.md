@@ -1,9 +1,9 @@
 # Learning progress
 
-Last updated: 2026-12-12
+Last updated: 2026-12-14
 
 ## Current position
-Core chatbot building blocks (Chapters `01–24`), the integrated resume project **DevGuard** (Chapter `25` — live), **Model Context Protocol (MCP)** fundamentals & LangGraph integration (Chapters `30–31`), **Subgraphs & State Boundaries** (Chapter `32` / `#29`), **`Send` / Dynamic Map-Reduce** (Chapter `33` / `#30`), and **Guardrails & Action Constraints** (Chapter `35`) are complete:
+Core chatbot building blocks (Chapters `01–24`), the integrated resume project **DevGuard** (Chapter `25` — live), **Model Context Protocol (MCP)** fundamentals & LangGraph integration (Chapters `30–31`), **Subgraphs & State Boundaries** (Chapter `32` / `#29`), **`Send` / Dynamic Map-Reduce** (Chapter `33` / `#30`), **Guardrails & Action Constraints** (Chapter `35`), and **Supervisor & Multi-Agent Orchestration** (Chapter `36`) are complete (`31` Read / `23` Planned):
 - **RAG in LangGraph (Ch. `23` / Video 20 / Part 8):** `26_support_ticket_rag.py`
 - **Human-in-the-Loop (Ch. `24` / Video 21 / Part 9 / `#28`):** `27_support_ticket_hitl.py` (safe tool vs. sensitive `issue_refund` with `interrupt()`, `Command(resume=...)`, and Approve / Edit / Reject paths)
 - **Persistence (`#26` — redone hands-on, Ch. `12–15`):** `28_persistence_basics.py`, `29_persistence_time_travel.py` (`4 → 7` checkpoints fork), and `30_persistence_sqlite.py` (`SqliteSaver` across separate Python processes)
@@ -13,21 +13,26 @@ Core chatbot building blocks (Chapters `01–24`), the integrated resume project
 - **Subgraphs & State Boundaries (Ch. `32` / `#29` — DONE):** Verified Pattern A (Shared Keys), Pattern B (Disjoint Wrapper), parent checkpointer inheritance + `interrupt()` replay (`32b_subgraph_interrupt.py`), and `Command.PARENT` fraud-escalation short-circuit (`32c_subgraph_command_parent.py`).
 - **`Send` / Dynamic Map-Reduce (Ch. `33` / `#30` — DONE):** Verified uncapped `4`-worker parallel `Send` fan-out (`1.01s`), `config={"max_concurrency": 2}` rolling batches (`2.01s`, zero graph changes), and live Groq Orchestrator–Worker (`33b_send_groq_orchestrator.py`: `1` Pydantic `Plan` + `3` parallel workers + `0` combine calls in `1.71s`).
 - **Guardrails & Action Constraints (Ch. `35` — DONE):** Verified deterministic (`0.01 ms`) vs. Groq judge (`1159.23 ms`) engines, `PIIMiddleware` (`redact`, `mask`, custom regex `block` -> `PIIDetectionError`), `@before_agent` / `@after_model` `can_jump_to` + `"jump_to"` pairing, live 4-hook firing order, `@wrap_model_call` timing + `@wrap_tool_call` `$500` refund cap (`0` executions), and `HumanInTheLoopMiddleware` (`approve` / `edit` via `edited_action` / `reject`).
+- **Supervisor & Multi-Agent Orchestration (Ch. `36` — DONE):** Verified production split (~70–80% single agent/fixed workflow vs. ~20–30% multi-agent), idiomatic `create_agent` + `@tool` Subagents context firewall (`36a_supervisor_subagents.py`), stateful multi-turn `Command.PARENT` Handoffs with `[last_ai, transfer_msg]` pairing (`36b_handoffs_command.py`, `0` Triage calls on Turn 2), and `recursion_limit` + `GraphRecursionError` loop guard (`36c_loop_guard.py`).
 
-**Next (Active Roadmap):**
-1. **Chapter `36`:** Supervisor & Multi-Agent Orchestration *(Ch. `34` AgentWriter remains deferred for later)*
-2. **Chapter `39`:** Shared Long-Term Memory across Threads (`#34`)
-3. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
-4. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
+**Next (Active Roadmap — Locked 8-Step High-ROI Order):**
+1. **Ch. `36`** — Supervisor & Multi-Agent Orchestration *(DONE)*
+2. **Ch. `39`** — Memory across Conversations (`#34`, LangGraph `Store`) *(Next active chapter)*
+3. **Ch. `40`** — Systematic AI Evaluation (`#33`)
+4. **Ch. `42` + `45` (combined)** — Corrective & Agentic RAG
+5. **Ch. `28`** — FastAPI + PostgreSQL (`AsyncPostgresSaver`)
+6. **Ch. `53`** — Production Operations *(folding in useful pieces of `37`, `38`, `41`)*
+7. **Ch. `26`** — Docker + GitHub Actions CI/CD *(unit tests + Ch. `40` evals in CI)*
+8. **Ch. `54`** — Capstone (`#35`)
 
-*(Intentionally deferred for later at learner request: Chapters `26–29` [Docker/AWS/CI, Render, FastAPI+PostgreSQL, TripMate], `34` [AgentWriter], `37–38` [Harness & Production Loops], `41` [LLM Gateways], and `42–53` [Advanced RAG & Cloud/Multimodal projects].)*
+*(Deferred / folded outside the active 8-step track: Chapters `27` [Render], `29` [TripMate], `34` [AgentWriter], standalone `37–38` & `41` [folded into Ch. `53`], `43–44`, and `46–52`.)*
 
 The learner confirmed a two-case LangSmith dataset and ran a local evaluator. No full hosted evaluation experiment was run yet; that closes in Chapter `40`.
 
 ## Course backbone
 DSwithBappy’s playlist: https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB
 
-Core backend coverage through numbered video 21 / chatbot Part 9, the integrated full-stack project (DevGuard, Ch. `25`), MCP (Ch. `30–31`), Subgraphs & State Boundaries (Ch. `32`), `Send` / Dynamic Map-Reduce (Ch. `33`), and Guardrails & Action Constraints (Ch. `35`) are complete. Next is Chapter `36` (Supervisor & Multi-Agent Orchestration). Deferred chapters (`26–29`, `34`, `37–38`, `41`, `42–53`) remain on the Planned roadmap for later.
+Core backend coverage through numbered video 21 / chatbot Part 9, the integrated full-stack project (DevGuard, Ch. `25`), MCP (Ch. `30–31`), Subgraphs & State Boundaries (Ch. `32`), `Send` / Dynamic Map-Reduce (Ch. `33`), Guardrails & Action Constraints (Ch. `35`), and Supervisor & Multi-Agent Orchestration (Ch. `36`) are complete (`31` Read / `23` Planned). Next is Chapter `39` (Memory across Conversations / LangGraph `Store`) in the locked 8-step high-ROI roadmap.
 
 ## Original syllabus
 | Original topic | Scope | Status |
@@ -79,9 +84,9 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
 - 23. RAG in LangGraph: Read — Completed hands-on (with interactive visuals)
 - 24. Human approval and interrupts: Read — Completed hands-on (Approve, Edit, Reject + interactive visuals)
 - 25. Integrated project: DevGuard PR & Policy Workbench: Read — Completed hands-on (live full-stack app + interactive visual)
-- 26. Docker, AWS, and GitHub Actions: Planned — Deferred for later
+- 26. Docker, AWS, and GitHub Actions: Planned — Active roadmap (Step 7: Docker + GitHub Actions CI/CD)
 - 27. A second deployment route: Render: Planned — Deferred for later
-- 28. FastAPI and PostgreSQL application structure: Planned — Deferred for later
+- 28. FastAPI and PostgreSQL application structure: Planned — Active roadmap (Step 5: AsyncPostgresSaver)
 - 29. TripMate project study: Planned — Deferred for later
 - 30. MCP fundamentals: stdio, Streamable HTTP & MCPAdapter: Read — Completed hands-on (Ch-1 to Ch-3 live receipts + interactive visuals)
 - 31. MCP integration with LangGraph & HITL: Read — Architecture & code studied (live run receipt for `langgraph_mcp_agent.py` not logged)
@@ -89,16 +94,16 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
 - 33. Send and dynamic map-reduce: Read — Completed hands-on (3 live receipts + interactive visual)
 - 34. AgentWriter project study: Planned — Deferred for later
 - 35. Guardrails and action constraints: Read — Completed hands-on (6 lab receipts + interactive visual)
-- 36. Supervisor and multi-agent orchestration: Planned — Next active chapter
-- 37. Harness engineering: Planned — Deferred for later
-- 38. Production loop engineering: Planned — Deferred for later
-- 39. Memory across conversations: Planned — Active roadmap
-- 40. Systematic AI evaluation: Planned — Active roadmap
-- 41. LLM gateways and usage controls: Planned — Deferred for later
-- 42. Corrective RAG: Planned — Deferred for later
+- 36. Supervisor and multi-agent orchestration: Read — Completed hands-on (3 live receipts + interactive visual)
+- 37. Harness engineering: Planned — Folded into Ch. 53 (Production Operations)
+- 38. Production loop engineering: Planned — Folded into Ch. 53 (Production Operations)
+- 39. Memory across conversations: Planned — Next active chapter (Step 2: LangGraph Store)
+- 40. Systematic AI evaluation: Planned — Active roadmap (Step 3)
+- 41. LLM gateways and usage controls: Planned — Folded into Ch. 53 (Production Operations)
+- 42. Corrective RAG: Planned — Active roadmap (Step 4: combined with Ch. 45)
 - 43. Self-reflective RAG: Planned — Deferred for later
 - 44. Self-correcting multi-agent deployment: Planned — Deferred for later
-- 45. Agentic RAG with search tools: Planned — Deferred for later
+- 45. Agentic RAG with search tools: Planned — Active roadmap (Step 4: combined with Ch. 42)
 - 46. FDE workflow and delivery project: Planned — Deferred for later
 - 47. CloudOps Sentinel project study: Planned — Deferred for later
 - 48. GraphRAG with Neo4j: Planned — Deferred for later
@@ -106,8 +111,8 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
 - 50. Production agentic RAG project: Planned — Deferred for later
 - 51. Voice and vision project study: Planned — Deferred for later
 - 52. Bedrock-based RAG integration: Planned — Deferred for later
-- 53. Operate the application in production: Planned — Deferred for later
-- 54. Recruitment-agent capstone: Planned — Capstone
+- 53. Operate the application in production: Planned — Active roadmap (Step 6: folds in useful pieces of 37, 38, 41)
+- 54. Recruitment-agent capstone: Planned — Active roadmap (Step 8: Capstone)
 
 ## Verified practical receipts
 - Sequential ticket → policy → reply; category/policy mismatch diagnosed.
@@ -148,9 +153,15 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
   - `35d_hook_timing.py`: Live firing order on `get_order_status('ORD-42')` (`1` tool call, `2` Groq calls): `BEFORE_AGENT` (`1x`), `BEFORE_MODEL` (`2x`, `messages` `1 -> 3`), `AFTER_MODEL` (`2x`, `tool_calls` `1 -> 0`), `AFTER_AGENT` (`1x`, stamping `[Checked by Support Guardrails]` once in place via `AIMessage(id=last.id, ...)`).
   - `35e_wrap_hooks.py`: `@wrap_model_call` timed Groq (`445 ms`, `519 ms`); `@wrap_tool_call` intercepted `issue_refund({'amount': 5000, 'order_id': 'ORD-42'})` and skipped `handler(request)` (`0` executions).
   - `35f_hitl_middleware.py`: `HumanInTheLoopMiddleware` — TEST 1 `get_order_status('ORD-42')` `PAUSED? False` (`in transit`); TEST 2 `issue_refund` `PAUSED? True` -> human `edit` via `edited_action` refunded `$50` instead of `$120`; TEST 3 `delete_records` `PAUSED? True` -> human `reject` (`0` executions, polite DBA refusal).
+- Supervisor & Multi-Agent Orchestration (Ch. `36`, `<PROJECT_ROOT>/support_ticket/`, Python `3.14.4`, `langchain 1.6.0`, `langgraph 1.3.3`, Groq `openai/gpt-oss-120b` `reasoning_effort="low"`):
+  - Environment check: `from langchain.agents import create_agent` succeeded; `langgraph.__version__` raised `AttributeError: module 'langgraph' has no attribute '__version__'` (use `importlib.metadata.version("langgraph")`).
+  - `36a_supervisor_subagents.py` Layer 1 (standalone `billing_agent`): `lookup_invoice_dump('ORD-42')` + `issue_refund('ORD-42', amount=80)` -> 6 messages (`[0] HumanMessage (37 chars)`, `[1] AIMessage (0 chars)`, `[2] ToolMessage (866 chars)`, `[3] AIMessage (0 chars)`, `[4] ToolMessage (45 chars)`, `[5] AIMessage (30 chars)`), `FINAL REPLY: Refund processed, ref ID RF-9.`
+  - `36a_supervisor_subagents.py` Layer 2 (`supervisor_agent` wrapping `billing_agent` and `warranty_agent` as `@tool`s): Billing used 6 internal messages -> returned ONLY 30 chars (`'Refund processed, ref ID RF-9.'`); Warranty used 4 internal messages -> returned ONLY 64 chars (`'Yes, the warranty covers a damaged replacement within 12 months.'`); Supervisor ended with 6 clean messages (`84`, `0`, `30`, `0`, `64`, `248` chars), proving raw 866-char ledger & boilerplate stayed isolated.
+  - `36b_handoffs_command.py` (`SupportState(MessagesState)` with `active_agent: str`, `transfer_to_billing(runtime: ToolRuntime)` returning `Command(goto="billing", update={"active_agent": "billing", "messages": [last_ai, transfer_msg]}, graph=Command.PARENT)`, `InMemorySaver`, `thread_id="handoff-demo-1"`): Turn 1 printed `[ROUTER] active_agent='triage'` -> `[TRIAGE -> BILLING] Command.PARENT handoff!` -> Billing asked directly for last 4 digits; Turn 2 (`"The last 4 digits are 4242."`) printed `[ROUTER] active_agent='billing'` -> `[BILLING TOOL] refund_duplicate_charge(last4='4242')` -> `'Your duplicate charge has been refunded.'` (`0` Triage calls on Turn 2).
+  - `36c_loop_guard.py` (deterministic ping-pong `billing` <-> `warranty` with `config={"recursion_limit": 4}` + `except GraphRecursionError:`): printed `[HOP 1]` through `[HOP 4]`, then `[GUARD TRIGGERED] Stopped ping-pong loop after 4 steps!` and `FALLBACK REPLY: Escalating your ticket to a human agent.` (clean exit, no traceback).
 
 ## Environment record
-Use Python `3.14.x` (`3.14.4` verified) and `uv` in the learner's existing project. Public notes use `<PROJECT_ROOT>` / `<MCP_PROJECT_ROOT>`; no real local paths are published. Observed package checkpoints: `langchain-core 1.8.4`, `langsmith 0.16.0`, `langchain-groq 1.2.1` (LangSmith checkpoint); `fastmcp 4.2.7`, `langchain 1.5.2` with `langchain[mcp]` (MCP checkpoint); `langchain 1.6.0`, `langchain-core 1.9.4`, `langgraph 1.3.3` on Python `3.14.4` (Guardrails Ch. `35` checkpoint). Active verified models: Groq `openai/gpt-oss-120b` (`reasoning_effort="low"`) for chat and Google `gemini-embedding-001` (`3072` dims) for embeddings.
+Use Python `3.14.x` (`3.14.4` verified) and `uv` in the learner's existing project. Public notes use `<PROJECT_ROOT>` / `<MCP_PROJECT_ROOT>`; no real local paths are published. Observed package checkpoints: `langchain-core 1.8.4`, `langsmith 0.16.0`, `langchain-groq 1.2.1` (LangSmith checkpoint); `fastmcp 4.2.7`, `langchain 1.5.2` with `langchain[mcp]` (MCP checkpoint); `langchain 1.6.0`, `langchain-core 1.9.4`, `langgraph 1.3.3` on Python `3.14.4` (Guardrails Ch. `35` & Supervisor Ch. `36` checkpoints). Active verified models: Groq `openai/gpt-oss-120b` (`reasoning_effort="low"`) for chat and Google `gemini-embedding-001` (`3072` dims) for embeddings.
 
 ## Preferences
 Read `TEACHING.md`. One action per teaching message; small steps; prediction before tests; receipts before advancing; complete files on request; explanation before code; direct respectful language; backend first; distinguish Bappy coverage from additions; prefer interactive visuals; avoid deprecated packages (`langchain-community`, archived `langchain-mcp-adapters`) and avoid temporary `uv run --with ...` commands (install needed packages normally with `uv add`).

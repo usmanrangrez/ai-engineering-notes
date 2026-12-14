@@ -388,12 +388,12 @@
     "number": 36,
     "slug": "36-supervisor",
     "title": "Supervisor and multi-agent orchestration",
-    "summary": "Coordinate specialist work while retaining clear control and accountability.",
+    "summary": "Orchestrate specialists with LangChain v1 create_agent + @tool context firewalls, stateful Command.PARENT handoffs, and GraphRecursionError loop guards.",
     "group": "Composition",
-    "status": "Planned",
-    "coverage": "Next active chapter",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (3 live receipts + interactive visual)",
+    "course_url": "https://docs.langchain.com/oss/python/langchain/multi-agent",
+    "course_label": "LangChain official Multi-Agent docs + hands-on labs"
   },
   {
     "number": 37,
@@ -424,7 +424,7 @@
     "summary": "Store reusable facts and preferences separately from a single thread history.",
     "group": "Runtime capabilities",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active chapter",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },

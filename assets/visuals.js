@@ -1396,6 +1396,100 @@
     render();
   }
 
+  /* 25. Multi-Agent Orchestration: Subagents vs Handoffs vs Loop Guard (Ch 36) */
+  function mountSupervisorOrchestration(root) {
+    const patterns = {
+      subagents: {
+        tab: '1. Subagents (@tool)',
+        badge: 'CONTEXT FIREWALL',
+        color: 'var(--accent)',
+        leftTitle: 'Isolated specialist internals (hidden)',
+        leftRows: [
+          { name: 'billing_agent (6 msgs)', detail: 'lookup_invoice_dump -> 866-char raw ledger', out: 'returns 30 chars', hi: true },
+          { name: 'warranty_agent (4 msgs)', detail: 'policy lookup + boilerplate', out: 'returns 64 chars', hi: true }
+        ],
+        rightTitle: 'Supervisor state["messages"] (6 clean msgs)',
+        rightCode:
+          '[0] HumanMessage (84 chars)\n' +
+          '[1] AIMessage (0 chars)      -> ask_billing(...)\n' +
+          '[2] ToolMessage (30 chars)   -> "Refund processed, ref ID RF-9."\n' +
+          '[3] AIMessage (0 chars)      -> ask_warranty(...)\n' +
+          '[4] ToolMessage (64 chars)   -> "Yes, the warranty covers a damaged replacement within 12 months."\n' +
+          '[5] AIMessage (248 chars)    -> unified customer reply',
+        foot: '<strong>Context firewall (36a_supervisor_subagents.py):</strong> Raw <code>866</code>-char ledger dumps stay inside <code>billing_agent</code>. The supervisor only ever sees compact <code>30</code>-char and <code>64</code>-char tool results.'
+      },
+      handoffs: {
+        tab: '2. Handoffs (Command.PARENT)',
+        badge: '0 TRIAGE CALLS ON TURN 2',
+        color: 'var(--v-ok)',
+        leftTitle: 'Stateful routing via active_agent + InMemorySaver',
+        leftRows: [
+          { name: 'Turn 1 -> triage', detail: 'transfer_to_billing returns Command.PARENT', out: 'active_agent="billing"', hi: true },
+          { name: 'Turn 2 -> billing', detail: 'User: "The last 4 digits are 4242."', out: '0 triage calls ✓', hi: true }
+        ],
+        rightTitle: 'Verified live trace (thread_id="handoff-demo-1")',
+        rightCode:
+          'Turn 1:\n' +
+          '  [ROUTER] active_agent=\'triage\'\n' +
+          '  [TRIAGE -> BILLING] Command.PARENT handoff!\n' +
+          '  update={"active_agent": "billing", "messages": [last_ai, transfer_msg]}\n' +
+          '  Billing -> asks directly for last 4 digits\n\n' +
+          'Turn 2:\n' +
+          '  [ROUTER] active_agent=\'billing\'\n' +
+          '  [BILLING TOOL] refund_duplicate_charge(last4=\'4242\')\n' +
+          '  -> "Your duplicate charge has been refunded."',
+        foot: '<strong>Direct multi-turn ownership (36b_handoffs_command.py):</strong> Always pass <code>[last_ai, transfer_msg]</code> together so parent history keeps a valid AI+Tool message pair.'
+      },
+      loopguard: {
+        tab: '3. Loop Guard (recursion_limit)',
+        badge: 'GRACEFUL ESCALATION',
+        color: 'var(--v-warn)',
+        leftTitle: 'Bounded ping-pong protection (limit = 4)',
+        leftRows: [
+          { name: 'billing <-> warranty', detail: '[HOP 1] -> [HOP 2] -> [HOP 3] -> [HOP 4]', out: 'limit reached', hi: false },
+          { name: 'except GraphRecursionError', detail: 'catches runaway handoff cleanly', out: 'human fallback ✓', hi: true }
+        ],
+        rightTitle: 'Verified live trace (36c_loop_guard.py)',
+        rightCode:
+          'config={"recursion_limit": 4}\n\n' +
+          '[HOP 1] billing  -> warranty\n' +
+          '[HOP 2] warranty -> billing\n' +
+          '[HOP 3] billing  -> warranty\n' +
+          '[HOP 4] warranty -> billing\n' +
+          '[GUARD TRIGGERED] Stopped ping-pong loop after 4 steps!\n' +
+          'FALLBACK REPLY: Escalating your ticket to a human agent.',
+        foot: '<strong>Hard runtime brake (36c_loop_guard.py):</strong> Never rely on the default <code>recursion_limit=25</code>. Set a tight step cap and catch <code>GraphRecursionError</code> for a clean human fallback.'
+      }
+    };
+    let active = 'subagents';
+    function render() {
+      const p = patterns[active];
+      const rowsHtml = p.leftRows.map(r => `
+        <div class="v-row" style="border-color:${r.hi ? p.color : 'var(--line)'}">
+          <span><strong class="v-mono">${esc(r.name)}</strong><br><span class="v-muted">${esc(r.detail)}</span></span>
+          <span class="v-mono" style="color:${r.hi ? p.color : 'var(--muted)'};font-weight:600">${esc(r.out)}</span>
+        </div>`).join('');
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Select multi-agent pattern">${Object.keys(patterns).map(k => `<button type="button" class="v-btn ${k === active ? 'active' : ''}" aria-pressed="${k === active}" data-p="${k}">${esc(patterns[k].tab)}</button>`).join('')}</div>
+          <span class="v-badge" style="color:${p.color};border-color:${p.color}">${esc(p.badge)}</span>
+        </div>
+        <div class="v-grid">
+          <div class="v-card v-stack">
+            <div class="v-meta">${esc(p.leftTitle)}</div>
+            ${rowsHtml}
+          </div>
+          <div class="v-card v-stack" style="border-color:${p.color}">
+            <div class="v-meta" style="color:${p.color}">${esc(p.rightTitle)}</div>
+            <div class="v-code" style="white-space:pre-wrap;border-color:${p.color}">${esc(p.rightCode)}</div>
+          </div>
+        </div>
+        <div class="v-foot">${p.foot}</div>`;
+      root.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { active = b.dataset.p; render(); }));
+    }
+    render();
+  }
+
   const registry = {
     'rag-embedding-plot': mountEmbeddingPlot,
     'rag-two-table-retriever': mountTwoTableRetriever,
@@ -1420,7 +1514,8 @@
     'chatbot-add-messages': mountChatbotAddMessages,
     'recovery-replay-flow': mountRecoveryReplayFlow,
     'send-map-reduce': mountSendMapReduce,
-    'guardrails-layers': mountGuardrailsLayers
+    'guardrails-layers': mountGuardrailsLayers,
+    'supervisor-orchestration': mountSupervisorOrchestration
   };
 
   document.querySelectorAll('.visual-box[data-visual]').forEach(el => {

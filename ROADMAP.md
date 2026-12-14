@@ -3,11 +3,9 @@
 Follow DSwithBappy’s course order as the backbone, insert prerequisites where needed, and audit anything the original syllabus leaves uncovered. Do not restart completed lessons.
 
 ## Current checkpoint
-**Completed:** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), Chapter `32` (**Subgraphs & State Boundaries**, `#29`), Chapter `33` (**`Send` / Dynamic Map-Reduce**, `#30`), and Chapter `35` (**Guardrails & Action Constraints**).
+**Completed (`31` Read / `23` Planned):** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), Chapter `32` (**Subgraphs & State Boundaries**, `#29`), Chapter `33` (**`Send` / Dynamic Map-Reduce**, `#30`), Chapter `35` (**Guardrails & Action Constraints**), and Chapter `36` (**Supervisor & Multi-Agent Orchestration**).
 
-**Active next:** **Chapter `36` — Supervisor & Multi-Agent Orchestration**, followed by **Chapter `39` — Shared Long-Term Memory across Threads**. *(Chapter `34` — AgentWriter — remains deferred for later.)*
-
-*(Chapters `26–29` — Docker/AWS/CI, Render, FastAPI+PostgreSQL, TripMate — are intentionally deferred for later.)*
+**Active next:** **Chapter `39` — Memory across Conversations (`#34`, LangGraph `Store`)**, continuing the locked 8-step high-ROI roadmap below.
 
 ## Original 18-topic checklist
 `15/18` original topics are fully complete (`#33` core tracing done; `#34` isolated threads done). This is distinct from the 54-chapter expanded roadmap.
@@ -33,18 +31,21 @@ Follow DSwithBappy’s course order as the backbone, insert prerequisites where 
 | 34 | Memory across threads | Isolated threads done; shared long-term memory planned (Ch. 39) |
 | 35 | Recruitment capstone | Planned (Ch. 54) |
 
-## Active learning order ahead
-1. **Now — Chapter `36`:** Supervisor & Multi-Agent Orchestration *(Ch. `34` AgentWriter deferred for later)*
-2. **Chapter `39`:** Shared Long-Term Memory across Threads *(closes `#34`)*
-3. **Chapter `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
-4. **Capstone — Chapter `54`:** Recruitment-Agent Capstone (`#35`)
+## Active learning order ahead (Locked 8-step high-ROI track)
+1. **Ch. `36`:** Supervisor & Multi-Agent Orchestration *(DONE)*
+2. **Now — Ch. `39`:** Memory across Conversations (`#34`, LangGraph `Store`)
+3. **Ch. `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
+4. **Ch. `42` + `45` (combined):** Corrective & Agentic RAG
+5. **Ch. `28`:** FastAPI + PostgreSQL (`AsyncPostgresSaver`)
+6. **Ch. `53`:** Production Operations *(folding in useful pieces of `37`, `38`, `41`)*
+7. **Ch. `26`:** Docker + GitHub Actions CI/CD *(unit tests + Ch. `40` evals in CI)*
+8. **Ch. `54`:** Recruitment-Agent Capstone (`#35`)
 
-## Intentionally deferred chapters (for later)
-- **Chapters `26–29`:** Docker/AWS/CI, Render, FastAPI + PostgreSQL, TripMate project study
-- **Chapter `34`:** AgentWriter project study
-- **Chapters `37–38`:** Harness engineering & production loop engineering
-- **Chapter `41`:** LLM gateways and usage controls
-- **Chapters `42–53`:** Advanced RAG (Corrective, Self-Reflective, Agentic, GraphRAG, Multimodal, Production RAG) and Cloud/Multimodal project studies
+## Intentionally deferred / folded chapters
+- **Chapter `27`:** Render deployment route
+- **Chapter `29` & `34`:** TripMate & AgentWriter project studies
+- **Chapters `37–38` & `41`:** Harness engineering, production loops, and LLM gateways *(useful pieces folded into Ch. `53`)*
+- **Chapters `43–44` & `46–52`:** Self-RAG, multi-agent deployment study, and additional RAG/cloud/multimodal project studies
 
 Project videos are architecture studies plus focused implementations. Repeated scaffolding is reviewed briefly. A project is not marked complete merely because a related library was mentioned.
 
