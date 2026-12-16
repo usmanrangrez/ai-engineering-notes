@@ -3,12 +3,12 @@
 Follow DSwithBappy’s course order as the backbone, insert prerequisites where needed, and audit anything the original syllabus leaves uncovered. Do not restart completed lessons.
 
 ## Current checkpoint
-**Completed (`31` Read / `23` Planned):** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), Chapter `32` (**Subgraphs & State Boundaries**, `#29`), Chapter `33` (**`Send` / Dynamic Map-Reduce**, `#30`), Chapter `35` (**Guardrails & Action Constraints**), and Chapter `36` (**Supervisor & Multi-Agent Orchestration**).
+**Completed (`32` Read / `22` Planned):** Chapters `01–24` (Async Python, Pydantic, LangGraph core patterns, Persistence, Streaming, LangSmith tracing, Tools, ReAct, RAG, Human-in-the-Loop), Chapter `25` (**DevGuard** — live full-stack integrated project), Chapters `30–31` (**MCP Fundamentals & LangGraph Integration**), Chapter `32` (**Subgraphs & State Boundaries**, `#29`), Chapter `33` (**`Send` / Dynamic Map-Reduce**, `#30`), Chapter `35` (**Guardrails & Action Constraints**), Chapter `36` (**Supervisor & Multi-Agent Orchestration**), and Chapter `39` (**Memory across Conversations**, `#34`).
 
-**Active next:** **Chapter `39` — Memory across Conversations (`#34`, LangGraph `Store`)**, continuing the locked 8-step high-ROI roadmap below.
+**Active next:** **Chapter `40` — Systematic AI Evaluation (`#33`)**, continuing the locked 8-step high-ROI roadmap below.
 
 ## Original 18-topic checklist
-`15/18` original topics are fully complete (`#33` core tracing done; `#34` isolated threads done). This is distinct from the 54-chapter expanded roadmap.
+`16/18` original topics are fully complete (`#33` core tracing done, hosted eval pending in Ch. `40`; `#35` capstone planned in Ch. `54`). This is distinct from the 54-chapter expanded roadmap.
 
 | Original topic | Scope | Status |
 | --- | --- | --- |
@@ -28,13 +28,13 @@ Follow DSwithBappy’s course order as the backbone, insert prerequisites where 
 | 31 | Tool calling as a graph | Complete |
 | 32 | ReAct from scratch | Complete |
 | 33 | LangSmith observability | Core tracing complete; hosted eval pending (Ch. 40) |
-| 34 | Memory across threads | Isolated threads done; shared long-term memory planned (Ch. 39) |
+| 34 | Memory across threads | Complete |
 | 35 | Recruitment capstone | Planned (Ch. 54) |
 
 ## Active learning order ahead (Locked 8-step high-ROI track)
 1. **Ch. `36`:** Supervisor & Multi-Agent Orchestration *(DONE)*
-2. **Now — Ch. `39`:** Memory across Conversations (`#34`, LangGraph `Store`)
-3. **Ch. `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
+2. **Ch. `39`:** Memory across Conversations (`#34`, LangGraph `Store`) *(DONE)*
+3. **Now — Ch. `40`:** Systematic AI Evaluation *(closes `#33` hosted LangSmith eval)*
 4. **Ch. `42` + `45` (combined):** Corrective & Agentic RAG
 5. **Ch. `28`:** FastAPI + PostgreSQL (`AsyncPostgresSaver`)
 6. **Ch. `53`:** Production Operations *(folding in useful pieces of `37`, `38`, `41`)*

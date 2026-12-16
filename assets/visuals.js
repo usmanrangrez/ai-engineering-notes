@@ -1490,6 +1490,101 @@
     render();
   }
 
+  /* 26. Cross-Thread Long-Term Memory Store & Tenant Isolation (Ch 39) */
+  function mountLongTermMemoryStore(root) {
+    const steps = [
+      {
+        tab: '1. Chat 1 (alex · save)',
+        badge: 'STORE PUT -> ("users", "alex")',
+        color: 'var(--accent)',
+        thread: 'thread_id="chat-1" (new thread)',
+        ctx: 'UserContext(user_id="alex")  [server-injected]',
+        buckets: [
+          { ns: '("users", "alex")', status: '1 item WRITTEN ✓', detail: 'answer_style: "User prefers short 2-bullet answers."', hi: true },
+          { ns: '("users", "sam")', status: '0 items', detail: '(empty namespace)', hi: false }
+        ],
+        trace:
+          'Chat 1 (thread="chat-1", user="alex"):\n' +
+          '  [STORE PUT] ns=(\'users\', \'alex\') key=\'answer_style\'\n' +
+          '              fact=\'User prefers short 2-bullet answers.\'\n' +
+          '  [STORE SEARCH] ns=(\'users\', \'alex\') -> 1 item(s)\n' +
+          '  Reply -> answered in 2 concise bullets.',
+        foot: '<strong>Step 1 — Save across threads (39b_agent_cross_thread_memory.py):</strong> Checkpointer stores Chat 1 messages under <code>chat-1</code>, while <code>runtime.store.put</code> saves Alex\'s durable preference under <code>("users", "alex")</code>.'
+      },
+      {
+        tab: '2. Chat 2 (alex · recall)',
+        badge: '0 PRIOR MSGS -> RECALLED ✓',
+        color: 'var(--v-ok)',
+        thread: 'thread_id="chat-2" (BRAND-NEW: 0 prior messages)',
+        ctx: 'UserContext(user_id="alex")  [server-injected]',
+        buckets: [
+          { ns: '("users", "alex")', status: '1 item READ ✓', detail: 'answer_style: "User prefers short 2-bullet answers."', hi: true },
+          { ns: '("users", "sam")', status: '0 items', detail: '(untouched)', hi: false }
+        ],
+        trace:
+          'Chat 2 (thread="chat-2", user="alex"):\n' +
+          '  Checkpointer history for chat-2: 0 messages\n' +
+          '  [STORE SEARCH] ns=(\'users\', \'alex\') -> 1 item(s)\n' +
+          '  Prompt: "Explain what a Docker container is."\n' +
+          '  Reply -> explained Docker automatically in 2 bullets!',
+        foot: '<strong>Step 2 — Brand-new thread still remembers Alex:</strong> Even though <code>chat-2</code> has zero checkpointer history, <code>recall_user_memories</code> reads <code>("users", "alex")</code> from the shared Store.'
+      },
+      {
+        tab: '3. Chat 3 (sam · isolated)',
+        badge: 'TENANT ISOLATED (0 ITEMS)',
+        color: 'var(--v-warn)',
+        thread: 'thread_id="chat-3" (new thread)',
+        ctx: 'UserContext(user_id="sam")   [server-injected]',
+        buckets: [
+          { ns: '("users", "alex")', status: 'LOCKED (other user)', detail: 'invisible to runtime.context.user_id="sam"', hi: false },
+          { ns: '("users", "sam")', status: '0 items READ ✓', detail: 'no saved preferences for Sam', hi: true }
+        ],
+        trace:
+          'Chat 3 (thread="chat-3", user="sam"):\n' +
+          '  [STORE SEARCH] ns=(\'users\', \'sam\') -> 0 item(s)\n' +
+          '  Reply -> confirmed no saved preferences for Sam.\n' +
+          '  Alex\'s ("users", "alex") bucket never leaked.',
+        foot: '<strong>Step 3 — Multi-tenant boundary enforced in Python:</strong> Because <code>user_id</code> comes from server-injected <code>ToolRuntime[UserContext]</code> (never an LLM tool arg), Sam can only query <code>("users", "sam")</code>.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const s = steps[cur];
+      const bucketHtml = s.buckets.map(b => `
+        <div class="v-row" style="border-color:${b.hi ? s.color : 'var(--line)'};opacity:${b.hi ? 1 : 0.65}">
+          <span><strong class="v-mono">${esc(b.ns)}</strong><br><span class="v-muted">${esc(b.detail)}</span></span>
+          <span class="v-mono" style="color:${b.hi ? s.color : 'var(--muted)'};font-weight:600">${esc(b.status)}</span>
+        </div>`).join('');
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Select cross-thread memory step">
+            ${steps.map((st, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(st.tab)}</button>`).join('')}
+          </div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card v-stack">
+            <div class="v-meta">Request context &amp; Store namespaces</div>
+            <div class="v-code" style="white-space:pre-wrap">${esc(s.thread + '\n' + s.ctx)}</div>
+            <div class="v-meta" style="margin-top:4px">Shared Store buckets (across all threads)</div>
+            ${bucketHtml}
+          </div>
+          <div class="v-card v-stack" style="border-color:${s.color}">
+            <div class="v-meta" style="color:${s.color}">Verified live trace (39b_agent_cross_thread_memory.py)</div>
+            <div class="v-code" style="white-space:pre-wrap;border-color:${s.color}">${esc(s.trace)}</div>
+          </div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(steps.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
   const registry = {
     'rag-embedding-plot': mountEmbeddingPlot,
     'rag-two-table-retriever': mountTwoTableRetriever,
@@ -1515,7 +1610,8 @@
     'recovery-replay-flow': mountRecoveryReplayFlow,
     'send-map-reduce': mountSendMapReduce,
     'guardrails-layers': mountGuardrailsLayers,
-    'supervisor-orchestration': mountSupervisorOrchestration
+    'supervisor-orchestration': mountSupervisorOrchestration,
+    'long-term-memory-store': mountLongTermMemoryStore
   };
 
   document.querySelectorAll('.visual-box[data-visual]').forEach(el => {

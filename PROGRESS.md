@@ -1,9 +1,9 @@
 # Learning progress
 
-Last updated: 2026-12-14
+Last updated: 2026-12-16
 
 ## Current position
-Core chatbot building blocks (Chapters `01–24`), the integrated resume project **DevGuard** (Chapter `25` — live), **Model Context Protocol (MCP)** fundamentals & LangGraph integration (Chapters `30–31`), **Subgraphs & State Boundaries** (Chapter `32` / `#29`), **`Send` / Dynamic Map-Reduce** (Chapter `33` / `#30`), **Guardrails & Action Constraints** (Chapter `35`), and **Supervisor & Multi-Agent Orchestration** (Chapter `36`) are complete (`31` Read / `23` Planned):
+Core chatbot building blocks (Chapters `01–24`), the integrated resume project **DevGuard** (Chapter `25` — live), **Model Context Protocol (MCP)** fundamentals & LangGraph integration (Chapters `30–31`), **Subgraphs & State Boundaries** (Chapter `32` / `#29`), **`Send` / Dynamic Map-Reduce** (Chapter `33` / `#30`), **Guardrails & Action Constraints** (Chapter `35`), **Supervisor & Multi-Agent Orchestration** (Chapter `36`), and **Memory across Conversations / Shared Long-Term Memory across Threads** (Chapter `39` / `#34`) are complete (`32` Read / `22` Planned):
 - **RAG in LangGraph (Ch. `23` / Video 20 / Part 8):** `26_support_ticket_rag.py`
 - **Human-in-the-Loop (Ch. `24` / Video 21 / Part 9 / `#28`):** `27_support_ticket_hitl.py` (safe tool vs. sensitive `issue_refund` with `interrupt()`, `Command(resume=...)`, and Approve / Edit / Reject paths)
 - **Persistence (`#26` — redone hands-on, Ch. `12–15`):** `28_persistence_basics.py`, `29_persistence_time_travel.py` (`4 → 7` checkpoints fork), and `30_persistence_sqlite.py` (`SqliteSaver` across separate Python processes)
@@ -14,11 +14,12 @@ Core chatbot building blocks (Chapters `01–24`), the integrated resume project
 - **`Send` / Dynamic Map-Reduce (Ch. `33` / `#30` — DONE):** Verified uncapped `4`-worker parallel `Send` fan-out (`1.01s`), `config={"max_concurrency": 2}` rolling batches (`2.01s`, zero graph changes), and live Groq Orchestrator–Worker (`33b_send_groq_orchestrator.py`: `1` Pydantic `Plan` + `3` parallel workers + `0` combine calls in `1.71s`).
 - **Guardrails & Action Constraints (Ch. `35` — DONE):** Verified deterministic (`0.01 ms`) vs. Groq judge (`1159.23 ms`) engines, `PIIMiddleware` (`redact`, `mask`, custom regex `block` -> `PIIDetectionError`), `@before_agent` / `@after_model` `can_jump_to` + `"jump_to"` pairing, live 4-hook firing order, `@wrap_model_call` timing + `@wrap_tool_call` `$500` refund cap (`0` executions), and `HumanInTheLoopMiddleware` (`approve` / `edit` via `edited_action` / `reject`).
 - **Supervisor & Multi-Agent Orchestration (Ch. `36` — DONE):** Verified production split (~70–80% single agent/fixed workflow vs. ~20–30% multi-agent), idiomatic `create_agent` + `@tool` Subagents context firewall (`36a_supervisor_subagents.py`), stateful multi-turn `Command.PARENT` Handoffs with `[last_ai, transfer_msg]` pairing (`36b_handoffs_command.py`, `0` Triage calls on Turn 2), and `recursion_limit` + `GraphRecursionError` loop guard (`36c_loop_guard.py`).
+- **Memory across Conversations / Shared Long-Term Memory (Ch. `39` / `#34` — DONE):** Verified Checkpointer (`thread_id`) vs. Store (`namespace`) vs. RAG distinction, `InMemoryStore` `put`/`get`/`search` overwrite & tenant isolation (`39a_store_basics.py`), `create_agent` cross-thread recall with server-injected `UserContext` + `ToolRuntime[UserContext]` (`39b_agent_cross_thread_memory.py`: Chat 1 saves `("users", "alex")`, brand-new Chat 2 recalls it with `0` prior thread messages, Sam's Chat 3 stays isolated at `0` items), and semantic memory search with `gemini-embedding-001` (`39c_semantic_memory.py`: zero-keyword allergy match `0.6746` + live `limit=2` unrelated filler `0.6129` motivating a minimum score threshold).
 
 **Next (Active Roadmap — Locked 8-Step High-ROI Order):**
 1. **Ch. `36`** — Supervisor & Multi-Agent Orchestration *(DONE)*
-2. **Ch. `39`** — Memory across Conversations (`#34`, LangGraph `Store`) *(Next active chapter)*
-3. **Ch. `40`** — Systematic AI Evaluation (`#33`)
+2. **Ch. `39`** — Memory across Conversations (`#34`, LangGraph `Store`) *(DONE)*
+3. **Ch. `40`** — Systematic AI Evaluation (`#33`) *(Next active chapter)*
 4. **Ch. `42` + `45` (combined)** — Corrective & Agentic RAG
 5. **Ch. `28`** — FastAPI + PostgreSQL (`AsyncPostgresSaver`)
 6. **Ch. `53`** — Production Operations *(folding in useful pieces of `37`, `38`, `41`)*
@@ -32,7 +33,7 @@ The learner confirmed a two-case LangSmith dataset and ran a local evaluator. No
 ## Course backbone
 DSwithBappy’s playlist: https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB
 
-Core backend coverage through numbered video 21 / chatbot Part 9, the integrated full-stack project (DevGuard, Ch. `25`), MCP (Ch. `30–31`), Subgraphs & State Boundaries (Ch. `32`), `Send` / Dynamic Map-Reduce (Ch. `33`), Guardrails & Action Constraints (Ch. `35`), and Supervisor & Multi-Agent Orchestration (Ch. `36`) are complete (`31` Read / `23` Planned). Next is Chapter `39` (Memory across Conversations / LangGraph `Store`) in the locked 8-step high-ROI roadmap.
+Core backend coverage through numbered video 21 / chatbot Part 9, the integrated full-stack project (DevGuard, Ch. `25`), MCP (Ch. `30–31`), Subgraphs & State Boundaries (Ch. `32`), `Send` / Dynamic Map-Reduce (Ch. `33`), Guardrails & Action Constraints (Ch. `35`), Supervisor & Multi-Agent Orchestration (Ch. `36`), and Memory across Conversations / LangGraph `Store` (Ch. `39`) are complete (`32` Read / `22` Planned). Next is Chapter `40` (Systematic AI Evaluation, closing `#33`) in the locked 8-step high-ROI roadmap.
 
 ## Original syllabus
 | Original topic | Scope | Status |
@@ -53,10 +54,10 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
 | 31 | Tool calling as a graph | Complete |
 | 32 | ReAct from scratch | Complete |
 | 33 | LangSmith observability | Core tracing complete; hosted eval pending (Ch. 40) |
-| 34 | Memory across threads | Isolated threads done; shared long-term memory planned (Ch. 39) |
+| 34 | Memory across threads | Complete |
 | 35 | Recruitment capstone | Planned (Ch. 54) |
 
-15/18 original topics fully complete (with `#33` core tracing complete and `#34` isolated threads done). This is separate from the 54-chapter expanded roadmap.
+16/18 original topics fully complete (with `#33` hosted eval pending in Ch. `40` and `#35` capstone in Ch. `54`). This is separate from the 54-chapter expanded roadmap.
 
 ## Notes chapters
 - 01. Async Python for agents: Read — Prior completion recorded; original receipt unavailable
@@ -97,8 +98,8 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
 - 36. Supervisor and multi-agent orchestration: Read — Completed hands-on (3 live receipts + interactive visual)
 - 37. Harness engineering: Planned — Folded into Ch. 53 (Production Operations)
 - 38. Production loop engineering: Planned — Folded into Ch. 53 (Production Operations)
-- 39. Memory across conversations: Planned — Next active chapter (Step 2: LangGraph Store)
-- 40. Systematic AI evaluation: Planned — Active roadmap (Step 3)
+- 39. Memory across conversations: Read — Completed hands-on (3 live receipts + interactive visual)
+- 40. Systematic AI evaluation: Planned — Next active chapter (Step 3: closes #33 hosted LangSmith eval)
 - 41. LLM gateways and usage controls: Planned — Folded into Ch. 53 (Production Operations)
 - 42. Corrective RAG: Planned — Active roadmap (Step 4: combined with Ch. 45)
 - 43. Self-reflective RAG: Planned — Deferred for later
@@ -159,9 +160,13 @@ Core backend coverage through numbered video 21 / chatbot Part 9, the integrated
   - `36a_supervisor_subagents.py` Layer 2 (`supervisor_agent` wrapping `billing_agent` and `warranty_agent` as `@tool`s): Billing used 6 internal messages -> returned ONLY 30 chars (`'Refund processed, ref ID RF-9.'`); Warranty used 4 internal messages -> returned ONLY 64 chars (`'Yes, the warranty covers a damaged replacement within 12 months.'`); Supervisor ended with 6 clean messages (`84`, `0`, `30`, `0`, `64`, `248` chars), proving raw 866-char ledger & boilerplate stayed isolated.
   - `36b_handoffs_command.py` (`SupportState(MessagesState)` with `active_agent: str`, `transfer_to_billing(runtime: ToolRuntime)` returning `Command(goto="billing", update={"active_agent": "billing", "messages": [last_ai, transfer_msg]}, graph=Command.PARENT)`, `InMemorySaver`, `thread_id="handoff-demo-1"`): Turn 1 printed `[ROUTER] active_agent='triage'` -> `[TRIAGE -> BILLING] Command.PARENT handoff!` -> Billing asked directly for last 4 digits; Turn 2 (`"The last 4 digits are 4242."`) printed `[ROUTER] active_agent='billing'` -> `[BILLING TOOL] refund_duplicate_charge(last4='4242')` -> `'Your duplicate charge has been refunded.'` (`0` Triage calls on Turn 2).
   - `36c_loop_guard.py` (deterministic ping-pong `billing` <-> `warranty` with `config={"recursion_limit": 4}` + `except GraphRecursionError:`): printed `[HOP 1]` through `[HOP 4]`, then `[GUARD TRIGGERED] Stopped ping-pong loop after 4 steps!` and `FALLBACK REPLY: Escalating your ticket to a human agent.` (clean exit, no traceback).
+- Memory across Conversations / Shared Long-Term Memory (Ch. `39` / `#34`, `<PROJECT_ROOT>/support_ticket/`, Python `3.14.4`, `langchain 1.6.0`, `langgraph 1.3.3`, Groq `openai/gpt-oss-120b` `reasoning_effort="low"`, Google `gemini-embedding-001` `3072` dims):
+  - `39a_store_basics.py`: `InMemoryStore` `put`/`get`/`search` on `("users", "alex")` vs. `("users", "sam")` — observed `EXACT GET: style -> {'text': 'Prefers short bullet answers'}`, `MISSING KEY: None`, `ALEX'S MEMORIES (2 total):` `[style] -> {'text': 'Prefers short bullet answers with code examples'}` and `[stack] -> {'text': 'Uses Python 3.14 and FastAPI'}` (in-place overwrite + tenant isolation).
+  - `39b_agent_cross_thread_memory.py`: `create_agent` with `checkpointer=InMemorySaver()`, `store=store`, `context_schema=UserContext`, `ToolRuntime[UserContext]` — Chat 1 (`thread='chat-1'`, `alex`): `[STORE PUT] ns=('users', 'alex') key='answer_style' fact='User prefers short 2-bullet answers.'`, `[STORE SEARCH] ns=('users', 'alex') -> 1 item(s)`, replied in 2 concise bullets; Chat 2 (`thread='chat-2'`, `alex`, brand-new thread): `[STORE SEARCH] ns=('users', 'alex') -> 1 item(s)`, explained Docker container automatically in 2 bullets despite `0` prior thread messages; Chat 3 (`thread='chat-3'`, `sam`): `[STORE SEARCH] ns=('users', 'sam') -> 0 item(s)`, confirmed no saved preferences for Sam.
+  - `39c_semantic_memory.py`: `InMemoryStore(index={"embed": GoogleGenerativeAIEmbeddings(model="gemini-embedding-001"), "dims": 3072, "fields": ["text"]})` with 4 unrelated memories `m1..m4`, `query='Which foods should we keep off the dinner menu?'`, `limit=2` — observed `score=0.6746 | [m3] -> Allergic to peanuts and avoids shellfish.` (zero shared keywords) and `score=0.6129 | [m1] -> Prefers short 2-bullet explanations.` (live production gotcha proving `limit=2` fills unrelated slots without a minimum score threshold such as `>= 0.65`).
 
 ## Environment record
-Use Python `3.14.x` (`3.14.4` verified) and `uv` in the learner's existing project. Public notes use `<PROJECT_ROOT>` / `<MCP_PROJECT_ROOT>`; no real local paths are published. Observed package checkpoints: `langchain-core 1.8.4`, `langsmith 0.16.0`, `langchain-groq 1.2.1` (LangSmith checkpoint); `fastmcp 4.2.7`, `langchain 1.5.2` with `langchain[mcp]` (MCP checkpoint); `langchain 1.6.0`, `langchain-core 1.9.4`, `langgraph 1.3.3` on Python `3.14.4` (Guardrails Ch. `35` & Supervisor Ch. `36` checkpoints). Active verified models: Groq `openai/gpt-oss-120b` (`reasoning_effort="low"`) for chat and Google `gemini-embedding-001` (`3072` dims) for embeddings.
+Use Python `3.14.x` (`3.14.4` verified) and `uv` in the learner's existing project. Public notes use `<PROJECT_ROOT>` / `<MCP_PROJECT_ROOT>`; no real local paths are published. Observed package checkpoints: `langchain-core 1.8.4`, `langsmith 0.16.0`, `langchain-groq 1.2.1` (LangSmith checkpoint); `fastmcp 4.2.7`, `langchain 1.5.2` with `langchain[mcp]` (MCP checkpoint); `langchain 1.6.0`, `langchain-core 1.9.4`, `langgraph 1.3.3` on Python `3.14.4` (Guardrails Ch. `35`, Supervisor Ch. `36`, & Long-Term Memory Ch. `39` checkpoints). Active verified models: Groq `openai/gpt-oss-120b` (`reasoning_effort="low"`) for chat and Google `gemini-embedding-001` (`3072` dims) for embeddings.
 
 ## Preferences
 Read `TEACHING.md`. One action per teaching message; small steps; prediction before tests; receipts before advancing; complete files on request; explanation before code; direct respectful language; backend first; distinguish Bappy coverage from additions; prefer interactive visuals; avoid deprecated packages (`langchain-community`, archived `langchain-mcp-adapters`) and avoid temporary `uv run --with ...` commands (install needed packages normally with `uv add`).

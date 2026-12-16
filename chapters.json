@@ -421,12 +421,12 @@
     "number": 39,
     "slug": "39-long-term-memory",
     "title": "Memory across conversations",
-    "summary": "Store reusable facts and preferences separately from a single thread history.",
+    "summary": "Share user facts and preferences across threads with LangGraph Store, server-injected UserContext/ToolRuntime isolation, and semantic search with score cutoffs.",
     "group": "Runtime capabilities",
-    "status": "Planned",
-    "coverage": "Next active chapter",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (3 live receipts + interactive visual)",
+    "course_url": "https://docs.langchain.com/oss/python/langgraph/add-memory",
+    "course_label": "LangGraph official Memory & Store docs + hands-on labs"
   },
   {
     "number": 40,
@@ -435,7 +435,7 @@
     "summary": "Complete the dataset \u2192 target \u2192 evaluator \u2192 experiment workflow.",
     "group": "Evaluation",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active chapter",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },
