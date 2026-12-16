@@ -262,8 +262,8 @@ Replace `InMemoryStore` (RAM-only, lost on restart) with **`PostgresStore`** (an
 :::
 
 ## References
-- [LangGraph Memory Overview (`Store` & Checkpointer)](https://docs.langchain.com/oss/python/langgraph/add-memory)
+- [LangGraph Memory Overview (Store & Checkpointer)](https://docs.langchain.com/oss/python/langgraph/add-memory)
 - [LangChain Long-Term Memory](https://docs.langchain.com/oss/python/langchain/long-term-memory)
-- [LangGraph Persistence & `BaseStore`](https://docs.langchain.com/oss/python/langgraph/persistence)
-- [LangChain Runtime & `ToolRuntime`](https://docs.langchain.com/oss/python/langchain/runtime)
+- [LangGraph Persistence & BaseStore](https://docs.langchain.com/oss/python/langgraph/persistence)
+- [LangChain Runtime & ToolRuntime](https://docs.langchain.com/oss/python/langchain/runtime)
 - [Course repository](https://github.com/entbappy/Complete-Agentic-AI-Course)
