@@ -432,12 +432,12 @@
     "number": 40,
     "slug": "40-evaluation-experiments",
     "title": "Systematic AI evaluation",
-    "summary": "Complete the dataset \u2192 target \u2192 evaluator \u2192 experiment workflow.",
+    "summary": "Replace vibe-checking with repeatable local and hosted EU LangSmith evals (golden datasets, code graders + LLM judges, v1 vs. v2 scorecards), live feedback, and trace monitoring.",
     "group": "Evaluation",
-    "status": "Planned",
-    "coverage": "Next active chapter",
-    "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
-    "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
+    "status": "Read",
+    "coverage": "Completed hands-on (3 live receipts + EU LangSmith UI verified + interactive visual)",
+    "course_url": "https://docs.langchain.com/langsmith/evaluation",
+    "course_label": "LangSmith official Evaluation docs + hands-on EU LangSmith labs"
   },
   {
     "number": 41,
@@ -457,7 +457,7 @@
     "summary": "Detect inadequate retrieval and execute a deliberate fallback.",
     "group": "Advanced retrieval",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active milestone (combined with Ch. 45)",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },
@@ -490,7 +490,7 @@
     "summary": "Combine document retrieval and web search with explicit evidence handling.",
     "group": "Advanced retrieval",
     "status": "Planned",
-    "coverage": "Not started; scope only",
+    "coverage": "Next active milestone (combined with Ch. 42)",
     "course_url": "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB",
     "course_label": "Course playlist \u00b7 related project / extension; exact timestamp unverified"
   },

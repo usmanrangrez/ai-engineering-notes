@@ -1585,6 +1585,113 @@
     render();
   }
 
+  /* 27. Systematic AI Evaluation: v1 vs v2 Scorecard & Live Feedback Loop (Ch 40) */
+  function mountEvaluationExperimentLoop(root) {
+    const steps = [
+      {
+        tab: '1. v1 Experiment (0.67)',
+        badge: 'SCORE 0.67 · P50 0.58s',
+        color: 'var(--v-warn)',
+        leftTitle: 'EU LangSmith Dataset: ch40-refund-demo (3 examples)',
+        rows: [
+          { name: 'Row 1: "Bought 5 days ago, opened jacket."', detail: 'Expected: APPROVE · Got: DENY (prompt ambiguity)', status: 'FAIL ✗', ok: false, hi: true },
+          { name: 'Row 2: "Bought 5 days ago, opened laptop."', detail: 'Expected: DENY · Got: DENY', status: 'PASS ✓', ok: true, hi: false },
+          { name: 'Row 3: "Bought 10 days ago, unopened headphones."', detail: 'Expected: APPROVE · Got: APPROVE', status: 'PASS ✓', ok: true, hi: false }
+        ],
+        rightTitle: 'refund-demo-v1 · Verified Scorecard (40b_langsmith_eval.py)',
+        trace:
+          'Experiment: refund-demo-v1 (eu.api.smith.langchain.com)\n' +
+          'Runs: 3/3   |   Error rate: 0%\n' +
+          'exact_decision: 0.67 (2/3)\n' +
+          'P50 / P99 Latency: 0.58s\n' +
+          'Tokens: 766 total (489 in / 277 out) | Cost: $0.0004\n\n' +
+          'Row 1 diagnosis:\n' +
+          '  Model misread ambiguous prompt as "only unopened electronics"\n' +
+          '  and wrongly denied an opened clothing jacket.',
+        foot: '<strong>Step 1 — Catch the bug before shipping:</strong> <code>client.evaluate()</code> caught Row 1 failing on <code>opened jacket</code> and recorded exact latency (<code>0.58s</code>), tokens (<code>766</code>), and cost (<code>$0.0004</code>).'
+      },
+      {
+        tab: '2. v2 Fix (1.00 · 2.7x faster)',
+        badge: 'SCORE 1.00 · P50 0.21s',
+        color: 'var(--v-ok)',
+        leftTitle: 'Same Dataset: ch40-refund-demo · 2-line unambiguous prompt',
+        rows: [
+          { name: 'Row 1: "Bought 5 days ago, opened jacket."', detail: 'Expected: APPROVE · Got: APPROVE (fixed!)', status: 'PASS ✓', ok: true, hi: true },
+          { name: 'Row 2: "Bought 5 days ago, opened laptop."', detail: 'Expected: DENY · Got: DENY (no regression)', status: 'PASS ✓', ok: true, hi: true },
+          { name: 'Row 3: "Bought 10 days ago, unopened headphones."', detail: 'Expected: APPROVE · Got: APPROVE', status: 'PASS ✓', ok: true, hi: true }
+        ],
+        rightTitle: 'refund-demo-v2 · Verified Scorecard (40b_langsmith_eval.py)',
+        trace:
+          'Experiment: refund-demo-v2 (eu.api.smith.langchain.com)\n' +
+          'Runs: 3/3   |   Error rate: 0%\n' +
+          'exact_decision: 1.00 (3/3)   [+0.33 vs v1]\n' +
+          'P50 / P99 Latency: 0.21s     [2.7x faster than 0.58s!]\n\n' +
+          'Why latency dropped too:\n' +
+          '  Clearer 2-line rule separated electronics vs non-electronics,\n' +
+          '  cutting extra reasoning tokens while eliminating ambiguity.',
+        foot: '<strong>Step 2 — Measure the fix side by side:</strong> Separating electronics from non-electronics pushed accuracy to <code>1.00</code> and dropped P50/P99 latency <strong>2.7x</strong> (<code>0.58s -> 0.21s</code>).'
+      },
+      {
+        tab: '3. Live Feedback (human_review)',
+        badge: 'MONITORING: 1.0 PLOTTED ✓',
+        color: 'var(--accent)',
+        leftTitle: 'Production Trace -> User/QA Feedback Loop (40c_feedback.py)',
+        rows: [
+          { name: '1. run_id = uuid4()', detail: 'Pass config={"run_id": run_id} to llm.invoke(...)', status: '<RUN_ID>', ok: true, hi: true },
+          { name: '2. client.create_feedback(...)', detail: 'key="human_review", score=1.0, comment="..."', status: 'LOGGED ✓', ok: true, hi: true },
+          { name: '3. EU Monitoring -> Feedback Scores', detail: 'New human_review chart + Online Evaluators / + Alert', status: '1.0 (live)', ok: true, hi: true }
+        ],
+        rightTitle: 'Verified Live Feedback Receipt (2026-12-17)',
+        trace:
+          'run_id = uuid4()   # e.g. <RUN_ID>\n' +
+          'llm.invoke(messages, config={"run_id": run_id})\n' +
+          'client.create_feedback(\n' +
+          '    run_id=run_id,\n' +
+          '    key="human_review",\n' +
+          '    score=1.0,\n' +
+          '    comment="Accurate 30-day clothing return policy answer."\n' +
+          ')\n\n' +
+          'EU LangSmith Monitoring -> Feedback Scores:\n' +
+          '  human_review chart plotted 1.0 on 2026-12-17 (Get started 4/4).',
+        foot: '<strong>Step 3 — Close the production loop:</strong> Live traces with bad scores can be promoted with one click (<strong>Add to Dataset</strong>) so every real user bug becomes a permanent regression test.'
+      }
+    ];
+    let cur = 0;
+    function render() {
+      const s = steps[cur];
+      const rowsHtml = s.rows.map(r => `
+        <div class="v-row" style="border-color:${r.hi ? (r.ok ? s.color : 'var(--v-warn)') : 'var(--line)'};opacity:${r.hi ? 1 : 0.8}">
+          <span><strong class="v-mono">${esc(r.name)}</strong><br><span class="v-muted">${esc(r.detail)}</span></span>
+          <span class="v-mono" style="color:${r.ok ? (r.hi ? s.color : 'var(--v-ok)') : 'var(--v-warn)'};font-weight:600">${esc(r.status)}</span>
+        </div>`).join('');
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Select evaluation loop stage">
+            ${steps.map((st, i) => `<button type="button" class="v-btn ${i === cur ? 'active' : ''}" aria-pressed="${i === cur}" data-i="${i}">${esc(st.tab)}</button>`).join('')}
+          </div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:${s.color};border-color:${s.color}">${esc(s.badge)}</span>
+            <button type="button" class="v-btn" data-d="-1" ${cur === 0 ? 'disabled' : ''}>Prev</button>
+            <button type="button" class="v-btn" data-d="1" ${cur === steps.length - 1 ? 'disabled' : ''}>Next</button>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card v-stack">
+            <div class="v-meta">${esc(s.leftTitle)}</div>
+            ${rowsHtml}
+          </div>
+          <div class="v-card v-stack" style="border-color:${s.color}">
+            <div class="v-meta" style="color:${s.color}">${esc(s.rightTitle)}</div>
+            <div class="v-code" style="white-space:pre-wrap;border-color:${s.color}">${esc(s.trace)}</div>
+          </div>
+        </div>
+        <div class="v-foot">${s.foot}</div>`;
+      root.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { cur = Number(b.dataset.i); render(); }));
+      root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => { cur = Math.max(0, Math.min(steps.length - 1, cur + Number(b.dataset.d))); render(); }));
+    }
+    render();
+  }
+
   const registry = {
     'rag-embedding-plot': mountEmbeddingPlot,
     'rag-two-table-retriever': mountTwoTableRetriever,
@@ -1611,7 +1718,8 @@
     'send-map-reduce': mountSendMapReduce,
     'guardrails-layers': mountGuardrailsLayers,
     'supervisor-orchestration': mountSupervisorOrchestration,
-    'long-term-memory-store': mountLongTermMemoryStore
+    'long-term-memory-store': mountLongTermMemoryStore,
+    'evaluation-experiment-loop': mountEvaluationExperimentLoop
   };
 
   document.querySelectorAll('.visual-box[data-visual]').forEach(el => {

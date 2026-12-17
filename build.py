@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "site"
-DATE = "2026-12-16"
+DATE = "2026-12-17"
 PLAYLIST = "https://www.youtube.com/playlist?list=PLkz_y24mlSJZ9SFlc9O4Q4Grli5SQDbrB"
 
 CALLOUT_META = {
@@ -208,7 +208,7 @@ def layout(title, body, chapters, *, current=None, toc=None):
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="description" content="Interactive AI Engineering Study Handbook: Python, LangGraph, Tools, RAG, Persistence, Streaming, Human-in-the-Loop, DevGuard, and MCP with first-principles theory and live lab receipts."><title>{esc(title)} · AI Engineering Handbook</title><link rel="icon" href="{prefix}assets/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"><script>try{{document.documentElement.dataset.theme=localStorage.getItem('ai-notes-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}}catch(e){{}}</script><link rel="stylesheet" href="{prefix}assets/style.css"><script defer src="{prefix}assets/site.js"></script><script defer src="{prefix}assets/visuals.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a>{progress_bar}<header class="topbar"><a class="brand" href="{prefix}index.html"><span class="brand-mark" aria-hidden="true">AI</span><span><strong>AI Engineering</strong><small>Interactive Study Handbook</small></span></a><nav class="topnav" aria-label="Primary"><a href="{prefix}index.html">Handbook</a><a href="{prefix}start.html">Start here</a><a href="{prefix}roadmap.html">Roadmap</a><a href="https://github.com/usmanrangrez/ai-engineering-notes">GitHub</a></nav><div class="top-actions"><button id="theme-toggle" class="theme-button" type="button" aria-label="Switch color theme">Dark</button><button id="menu-toggle" class="menu-button" type="button" aria-expanded="false" aria-controls="chapter-nav">Chapters</button></div></header>
-<div class="shell"><aside class="sidebar" id="chapter-nav"><div class="sidebar-intro"><div class="study-mini"><span>Your study progress</span><strong id="sidebar-studied">0 studied</strong></div><div class="study-bar"><div id="sidebar-studied-fill"></div></div></div><nav aria-label="Chapters">{nav}</nav><div class="sidebar-foot"><span>Next milestone</span><a href="{prefix}chapters/40-evaluation-experiments.html">Ch 40 · Systematic AI evaluation</a></div></aside><main id="main" class="{"chapter-main" if current else "index-main"}">{body}</main>{right}</div><footer class="site-footer"><span>Interactive AI Engineering Study Handbook · First-principles theory, visual walkthroughs, and real lab receipts.</span><a href="{prefix}about.html">Evidence &amp; editorial policy</a></footer><p id="copy-status" class="sr-only" role="status" aria-live="polite"></p></body></html>'''
+<div class="shell"><aside class="sidebar" id="chapter-nav"><div class="sidebar-intro"><div class="study-mini"><span>Your study progress</span><strong id="sidebar-studied">0 studied</strong></div><div class="study-bar"><div id="sidebar-studied-fill"></div></div></div><nav aria-label="Chapters">{nav}</nav><div class="sidebar-foot"><span>Next milestone</span><a href="{prefix}chapters/42-corrective-rag.html">Ch 42+45 · Corrective &amp; Agentic RAG</a></div></aside><main id="main" class="{"chapter-main" if current else "index-main"}">{body}</main>{right}</div><footer class="site-footer"><span>Interactive AI Engineering Study Handbook · First-principles theory, visual walkthroughs, and real lab receipts.</span><a href="{prefix}about.html">Evidence &amp; editorial policy</a></footer><p id="copy-status" class="sr-only" role="status" aria-live="polite"></p></body></html>'''
 
 
 def build():
@@ -253,29 +253,29 @@ def build():
 
     body = f'''<section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">AI Engineering Study Handbook · LangGraph · RAG · HITL · MCP · Guardrails · Multi-Agent · Memory</p>
+        <p class="eyebrow">AI Engineering Study Handbook · LangGraph · RAG · HITL · MCP · Guardrails · Multi-Agent · Memory · Evals</p>
         <h1>Master the theory.<br>See the data move.</h1>
         <p class="lede">Deep first-principles explanations, interactive step-through visuals, annotated Python code, and verified live receipts—built to study from and prepare for AI engineering roles.</p>
         <div class="hero-actions">
-          <a class="btn-primary" href="chapters/39-long-term-memory.html">Study Long-Term Memory (Ch 39)</a>
-          <a class="btn-secondary" href="chapters/36-supervisor.html">Study Multi-Agent (Ch 36)</a>
+          <a class="btn-primary" href="chapters/40-evaluation-experiments.html">Study Systematic AI Evals (Ch 40)</a>
+          <a class="btn-secondary" href="chapters/39-long-term-memory.html">Study Long-Term Memory (Ch 39)</a>
           <a class="btn-ghost" href="roadmap.html">View full syllabus</a>
         </div>
       </div>
       <div class="hero-stats">
         <div class="stat-card"><span class="stat-num">{read_count}</span><span class="stat-label">Study chapters ready</span></div>
         <div class="stat-card"><span class="stat-num">{visual_count}</span><span class="stat-label">Chapters with interactive visuals</span></div>
-        <div class="stat-card"><span class="stat-num">16 / 18</span><span class="stat-label">Core syllabus topics complete</span></div>
+        <div class="stat-card"><span class="stat-num">17 / 18</span><span class="stat-label">Core syllabus topics complete</span></div>
         <div class="stat-card stat-study"><span class="stat-num" id="home-studied-count">0 / {read_count}</span><span class="stat-label">Marked studied by you</span></div>
       </div>
     </section>
     <section class="next-lesson">
       <div>
         <span class="pill-next">Current Checkpoint · Updated {DATE}</span>
-        <h2>Long-Term Memory across Conversations (Ch 39) is complete — Chapter 40: Systematic AI Evaluation is next.</h2>
-        <p>Core graph mechanics, Persistence, Streaming, Tools, ReAct, RAG, HITL, DevGuard, MCP, Subgraphs, Send Map-Reduce, Guardrails Middleware, Multi-Agent Orchestration, and Cross-Thread Store Memory are ready with interactive visuals. Locked 8-step high-ROI track ahead: Ch 40, Ch 42+45, Ch 28, Ch 53, Ch 26, and Ch 54.</p>
+        <h2>Systematic AI Evaluation (Ch 40) is complete — Chapters 42 + 45: Corrective &amp; Agentic RAG are next.</h2>
+        <p>Core graph mechanics, Persistence, Streaming, Tools, ReAct, RAG, HITL, DevGuard, MCP, Subgraphs, Send Map-Reduce, Guardrails Middleware, Multi-Agent Orchestration, Cross-Thread Store Memory, and Hosted EU LangSmith Evals &amp; Feedback are ready with interactive visuals. Locked 8-step high-ROI track ahead: Ch 42+45, Ch 28, Ch 53, Ch 26, and Ch 54.</p>
       </div>
-      <a class="btn-primary" href="chapters/39-long-term-memory.html">Study Chapter 39: Long-Term Memory</a>
+      <a class="btn-primary" href="chapters/40-evaluation-experiments.html">Study Chapter 40: Systematic AI Evaluation</a>
     </section>
     <section class="chapter-index" aria-labelledby="chapter-heading">
       <div class="section-heading">
