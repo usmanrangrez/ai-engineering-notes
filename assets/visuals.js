@@ -1692,6 +1692,312 @@
     render();
   }
 
+  /* 28. FastAPI (Python) vs. Node.js (JS/TS) Interactive Runtime Simulator */
+  function mountFastapiVsNodejsRuntime(root) {
+    const TICK = 5;
+    const presets = {
+      sync_then_async: {
+        label: 'Sync 4s -> Fast Async 10ms',
+        note: 'User A starts a 4s sync CPU loop at t=0; User B fires a 10ms async route at t=5ms. Node stalls User B for 4s; FastAPI finishes User B in ~15ms via 5ms GIL switches.',
+        events: [
+          { at: 0, label: 'User A · Sync CPU (4s)', kind: 'sync_cpu', cpuTotal: 4000, ioTotal: 0 },
+          { at: 5, label: 'User B · Fast Async (10ms)', kind: 'async_fast', cpuTotal: 10, ioTotal: 0 }
+        ]
+      },
+      async_io_then_sync: {
+        label: 'Async 10s I/O -> Sync 4s',
+        note: 'User A awaits 10s I/O (leaves call stack!). User B fires a 4s sync loop at t=500ms and finishes first at 4.5s. Click "+ Async (10ms)" mid-run to compare.',
+        events: [
+          { at: 0, label: 'User A · Async I/O (10s)', kind: 'async_io', cpuPre: 5, ioTotal: 9990, cpuPost: 5 },
+          { at: 500, label: 'User B · Sync CPU (4s)', kind: 'sync_cpu', cpuTotal: 4000, ioTotal: 0 }
+        ]
+      },
+      blocking_io: {
+        label: 'Blocking I/O 2s -> Fast Async',
+        note: 'User A runs 2s blocking I/O (fs.readFileSync vs. FastAPI def httpx.get). Python releases the GIL immediately on I/O so User B replies with zero contention.',
+        events: [
+          { at: 0, label: 'User A · Blocking I/O (2s)', kind: 'sync_io', cpuTotal: 10, ioTotal: 1990 },
+          { at: 10, label: 'User B · Fast Async (10ms)', kind: 'async_fast', cpuTotal: 10, ioTotal: 0 }
+        ]
+      },
+      burst_async: {
+        label: '12 Concurrent Async I/O',
+        note: '12 concurrent async LLM/DB waits (1,000ms each). Both Node.js and FastAPI overlap all 12 waits on 1 single main event-loop thread.',
+        events: Array.from({ length: 12 }, (_, i) => ({
+          at: i * 10, label: `User ${i + 1} · Async LLM (1s)`, kind: 'async_io', cpuPre: 5, ioTotal: 1000, cpuPost: 5
+        }))
+      }
+    };
+
+    let activePreset = 'sync_then_async';
+    let playing = false;
+    let rafId = null;
+    let simTime = 0;
+    let speed = 6;
+    let nextId = 1;
+    let scheduled = [];
+    let nodeState = null;
+    let pyState = null;
+
+    function cloneTask(ev) {
+      const id = nextId++;
+      if (ev.kind === 'async_io') return { id, label: ev.label, kind: ev.kind, arrivedAt: simTime, phase: 'pre', cpuPreRem: ev.cpuPre, ioRem: ev.ioTotal, cpuPostRem: ev.cpuPost, totalWork: ev.cpuPre + ev.ioTotal + ev.cpuPost };
+      if (ev.kind === 'sync_io') return { id, label: ev.label, kind: ev.kind, arrivedAt: simTime, phase: 'pre', cpuPreRem: 5, ioRem: ev.ioTotal, cpuPostRem: 5, totalWork: ev.ioTotal + 10 };
+      return { id, label: ev.label, kind: ev.kind, arrivedAt: simTime, phase: 'cpu', cpuRem: ev.cpuTotal, totalWork: ev.cpuTotal };
+    }
+
+    function enqueueBoth(ev) {
+      const nTask = cloneTask(ev);
+      const pTask = Object.assign({}, nTask);
+      nodeState.queue.push(nTask);
+      if (ev.kind === 'sync_cpu' || ev.kind === 'sync_io') pyState.workers.push(pTask);
+      else pyState.mainQueue.push(pTask);
+    }
+
+    function tickNode() {
+      const still = [];
+      for (const t of nodeState.ioWaiting) {
+        t.ioRem -= TICK;
+        if (t.ioRem <= 0) { t.phase = 'post'; nodeState.queue.push(t); }
+        else still.push(t);
+      }
+      nodeState.ioWaiting = still;
+      if (!nodeState.running && nodeState.queue.length) nodeState.running = nodeState.queue.shift();
+      const r = nodeState.running;
+      if (!r) return;
+      if (r.kind === 'sync_cpu' || r.kind === 'async_fast') {
+        r.cpuRem -= TICK;
+        if (r.cpuRem <= 0) { nodeState.done.push({ label: r.label, duration: (simTime + TICK) - r.arrivedAt, kind: r.kind }); nodeState.running = null; }
+      } else if (r.kind === 'sync_io') {
+        if (r.phase === 'pre') { r.cpuPreRem -= TICK; if (r.cpuPreRem <= 0) r.phase = 'io'; }
+        else if (r.phase === 'io') { r.ioRem -= TICK; if (r.ioRem <= 0) r.phase = 'post'; }
+        else { r.cpuPostRem -= TICK; if (r.cpuPostRem <= 0) { nodeState.done.push({ label: r.label, duration: (simTime + TICK) - r.arrivedAt, kind: r.kind }); nodeState.running = null; } }
+      } else if (r.kind === 'async_io') {
+        if (r.phase === 'pre') { r.cpuPreRem -= TICK; if (r.cpuPreRem <= 0) { r.phase = 'io'; nodeState.ioWaiting.push(r); nodeState.running = null; } }
+        else if (r.phase === 'post') { r.cpuPostRem -= TICK; if (r.cpuPostRem <= 0) { nodeState.done.push({ label: r.label, duration: (simTime + TICK) - r.arrivedAt, kind: r.kind }); nodeState.running = null; } }
+      }
+    }
+
+    function tickPython() {
+      const still = [];
+      for (const t of pyState.mainIo) {
+        t.ioRem -= TICK;
+        if (t.ioRem <= 0) { t.phase = 'post'; pyState.mainQueue.push(t); }
+        else still.push(t);
+      }
+      pyState.mainIo = still;
+      let anyWorkerIo = false;
+      for (const w of pyState.workers) {
+        if (w.kind === 'sync_io' && w.phase === 'io') {
+          anyWorkerIo = true;
+          w.ioRem -= TICK;
+          if (w.ioRem <= 0) w.phase = 'post';
+        }
+      }
+      const mainNeeds = pyState.mainQueue.length > 0;
+      const cpuWorkers = pyState.workers.filter(w => w.kind === 'sync_cpu' || (w.kind === 'sync_io' && (w.phase === 'pre' || w.phase === 'post')));
+      const workerNeeds = cpuWorkers.length > 0;
+      if (!mainNeeds && !workerNeeds) {
+        pyState.gilHolder = anyWorkerIo ? 'Released (Worker I/O)' : 'Free';
+        return;
+      }
+      const winner = (mainNeeds && workerNeeds) ? (pyState.lastGilTurn === 'worker' ? 'main' : 'worker') : (mainNeeds ? 'main' : 'worker');
+      pyState.lastGilTurn = winner;
+      if (winner === 'main') {
+        pyState.gilHolder = anyWorkerIo ? 'Thread 1 (GIL released by I/O)' : 'Thread 1 (5ms slice)';
+        const t = pyState.mainQueue[0];
+        if (t.kind === 'async_fast') {
+          t.cpuRem -= TICK;
+          if (t.cpuRem <= 0) { pyState.mainQueue.shift(); pyState.done.push({ label: t.label, duration: (simTime + TICK) - t.arrivedAt, kind: t.kind }); }
+        } else if (t.kind === 'async_io') {
+          if (t.phase === 'pre') { t.cpuPreRem -= TICK; if (t.cpuPreRem <= 0) { pyState.mainQueue.shift(); t.phase = 'io'; pyState.mainIo.push(t); } }
+          else if (t.phase === 'post') { t.cpuPostRem -= TICK; if (t.cpuPostRem <= 0) { pyState.mainQueue.shift(); pyState.done.push({ label: t.label, duration: (simTime + TICK) - t.arrivedAt, kind: t.kind }); } }
+        }
+      } else {
+        pyState.gilHolder = 'Worker Thread (5ms slice)';
+        const w = cpuWorkers[0];
+        if (w.kind === 'sync_cpu') {
+          w.cpuRem -= TICK;
+          if (w.cpuRem <= 0) { pyState.workers = pyState.workers.filter(x => x !== w); pyState.done.push({ label: w.label, duration: (simTime + TICK) - w.arrivedAt, kind: w.kind }); }
+        } else if (w.kind === 'sync_io') {
+          if (w.phase === 'pre') { w.cpuPreRem -= TICK; if (w.cpuPreRem <= 0) w.phase = 'io'; }
+          else if (w.phase === 'post') { w.cpuPostRem -= TICK; if (w.cpuPostRem <= 0) { pyState.workers = pyState.workers.filter(x => x !== w); pyState.done.push({ label: w.label, duration: (simTime + TICK) - w.arrivedAt, kind: w.kind }); } }
+        }
+      }
+    }
+
+    function stepOnce() {
+      for (const ev of scheduled) {
+        if (!ev.fired && simTime >= ev.at) { ev.fired = true; enqueueBoth(ev); }
+      }
+      tickNode();
+      tickPython();
+      simTime += TICK;
+    }
+
+    function isIdle() {
+      return !scheduled.some(e => !e.fired)
+        && !nodeState.running && nodeState.ioWaiting.length === 0 && nodeState.queue.length === 0
+        && pyState.mainQueue.length === 0 && pyState.mainIo.length === 0 && pyState.workers.length === 0;
+    }
+
+    function pct(t) {
+      const rem = (t.kind === 'async_io' || t.kind === 'sync_io')
+        ? Math.max(0, t.cpuPreRem) + Math.max(0, t.ioRem) + Math.max(0, t.cpuPostRem)
+        : Math.max(0, t.cpuRem);
+      return Math.min(100, Math.max(0, Math.round(((t.totalWork - rem) / t.totalWork) * 100)));
+    }
+
+    function meterRow(t, color, tag) {
+      const p = pct(t);
+      return `
+        <div class="v-stack" style="gap:4px">
+          <div class="v-card-head" style="margin:0"><span class="v-mono">${esc(t.label)}</span><span class="v-mono" style="color:${color}">${esc(tag)}</span></div>
+          <div class="v-meter" style="margin:2px 0"><div class="v-meter-fill" style="width:${p}%;background:${color}"></div></div>
+        </div>`;
+    }
+
+    function renderDone(list) {
+      if (!list.length) return '<div class="v-muted v-mono">No responses yet.</div>';
+      return list.map((d, i) => {
+        const stalled = d.kind === 'async_fast' && d.duration > 100;
+        const c = stalled ? 'var(--v-err)' : 'var(--v-ok)';
+        return `<div class="v-row" style="border-color:${c}"><span><strong class="v-mono">#${i + 1} ${esc(d.label)}</strong></span><span class="v-mono" style="color:${c};font-weight:700">${d.duration.toLocaleString()} ms · ${stalled ? 'STALLED' : 'OK'}</span></div>`;
+      }).join('');
+    }
+
+    function reset(key) {
+      activePreset = key || activePreset;
+      playing = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      simTime = 0;
+      nextId = 1;
+      scheduled = presets[activePreset].events.map(e => Object.assign({ fired: false }, e));
+      nodeState = { running: null, ioWaiting: [], queue: [], done: [] };
+      pyState = { mainQueue: [], mainIo: [], workers: [], gilHolder: 'Free', lastGilTurn: 'worker', done: [] };
+      render();
+    }
+
+    function render() {
+      const r = nodeState.running;
+      const nodeBlocked = r && (r.kind === 'sync_cpu' || r.kind === 'sync_io');
+      const nFast = nodeState.done.find(d => d.kind === 'async_fast' || d.kind === 'async_io');
+      const pFast = pyState.done.find(d => d.kind === 'async_fast' || d.kind === 'async_io');
+      const mainTask = pyState.mainQueue[0];
+      const gilColor = pyState.gilHolder.includes('Released') ? 'var(--v-ok)' : (pyState.gilHolder === 'Free' ? 'var(--muted)' : 'var(--v-warn)');
+
+      root.innerHTML = `
+        <div class="v-bar">
+          <div class="v-tabs" role="group" aria-label="Choose runtime preset">
+            ${Object.keys(presets).map(k => `<button type="button" class="v-btn ${k === activePreset ? 'active' : ''}" aria-pressed="${k === activePreset}" data-p="${k}">${esc(presets[k].label)}</button>`).join('')}
+          </div>
+          <div class="v-tabs">
+            <span class="v-badge" style="color:var(--accent);border-color:var(--accent)">t = ${simTime.toLocaleString()} ms</span>
+            <button type="button" class="v-btn active" data-act="play">${playing ? 'Pause' : 'Play'}</button>
+            <button type="button" class="v-btn" data-act="step">Step +5ms</button>
+            <button type="button" class="v-btn" data-act="reset">Reset</button>
+          </div>
+        </div>
+        <div class="v-bar" style="padding-bottom:10px;margin-bottom:12px">
+          <div class="v-tabs">
+            <span class="v-meta">Inject live:</span>
+            <button type="button" class="v-btn" data-fire="async_fast">+ Async (10ms)</button>
+            <button type="button" class="v-btn" data-fire="sync_cpu">+ Sync CPU (2s)</button>
+            <button type="button" class="v-btn" data-fire="sync_io">+ Blocking I/O (1.5s)</button>
+          </div>
+          <div class="v-tabs">
+            <span class="v-meta">Speed:</span>
+            <button type="button" class="v-btn ${speed === 1 ? 'active' : ''}" data-spd="1">Slow (5ms)</button>
+            <button type="button" class="v-btn ${speed === 6 ? 'active' : ''}" data-spd="6">Normal</button>
+            <button type="button" class="v-btn ${speed === 20 ? 'active' : ''}" data-spd="20">Fast</button>
+          </div>
+        </div>
+        <div class="v-grid" style="margin-bottom:12px">
+          <div class="v-row" style="border-color:${nFast && nFast.kind === 'async_fast' && nFast.duration > 100 ? 'var(--v-err)' : 'var(--line)'}">
+            <span class="v-muted">First Async Reply (Node.js)</span>
+            <strong class="v-mono" style="color:${nFast && nFast.kind === 'async_fast' && nFast.duration > 100 ? 'var(--v-err)' : 'var(--text)'}">${nFast ? nFast.duration.toLocaleString() + ' ms' : '--'}</strong>
+          </div>
+          <div class="v-row" style="border-color:${pFast ? 'var(--v-ok)' : 'var(--line)'}">
+            <span class="v-muted">First Async Reply (FastAPI)</span>
+            <strong class="v-mono" style="color:${pFast ? 'var(--v-ok)' : 'var(--text)'}">${pFast ? pFast.duration.toLocaleString() + ' ms' : '--'}</strong>
+          </div>
+        </div>
+        <div class="v-grid">
+          <div class="v-card v-stack" style="border-color:${nodeBlocked ? 'var(--v-err)' : 'var(--line)'}">
+            <div class="v-card-head">
+              <span>Node.js · 1 JS Event Loop</span>
+              <span class="v-badge" style="color:${nodeBlocked ? 'var(--v-err)' : 'var(--v-ok)'};border-color:${nodeBlocked ? 'var(--v-err)' : 'var(--line-strong)'}">${nodeBlocked ? 'STACK BLOCKED' : (r ? 'Active' : 'Free')}</span>
+            </div>
+            <div class="v-card" style="background:var(--card)">
+              <div class="v-meta" style="margin-bottom:4px">Main JS Call Stack (Thread 1)</div>
+              ${r ? meterRow(r, nodeBlocked ? 'var(--v-err)' : 'var(--accent)', pct(r) + '%') : '<div class="v-muted v-mono">Call stack free.</div>'}
+            </div>
+            <div class="v-row">
+              <span class="v-muted">Pending <code>await</code> I/O: <strong class="v-mono">${nodeState.ioWaiting.length}</strong></span>
+              <span class="v-muted" style="color:${nodeState.queue.length ? 'var(--v-err)' : 'var(--muted)'}">Queued: <strong class="v-mono">${nodeState.queue.length}</strong></span>
+            </div>
+            <div class="v-meta">Completed Responses</div>
+            ${renderDone(nodeState.done)}
+          </div>
+          <div class="v-card v-stack" style="border-color:${gilColor}">
+            <div class="v-card-head">
+              <span>FastAPI · Event Loop + 40 Threads</span>
+              <span class="v-badge" style="color:${gilColor};border-color:${gilColor}">GIL: ${esc(pyState.gilHolder)}</span>
+            </div>
+            <div class="v-card" style="background:var(--card)">
+              <div class="v-meta" style="margin-bottom:4px">Main Thread 1 (<code>async def</code>)</div>
+              ${mainTask ? meterRow(mainTask, 'var(--accent)', pct(mainTask) + '%') : `<div class="v-muted v-mono">${pyState.mainIo.length ? pyState.mainIo.length + ' awaiting I/O' : 'Event loop free.'}</div>`}
+            </div>
+            <div class="v-card" style="background:var(--card)">
+              <div class="v-meta" style="margin-bottom:4px">Worker Pool Threads 2..40 (<code>def</code> · ${pyState.workers.length}/40)</div>
+              ${pyState.workers.length ? pyState.workers.slice(0, 2).map((w, idx) => {
+                const io = w.kind === 'sync_io' && w.phase === 'io';
+                return meterRow(w, io ? 'var(--v-ok)' : 'var(--v-warn)', io ? 'GIL released' : `T${idx + 2} · ${pct(w)}%`);
+              }).join('') : '<div class="v-muted v-mono">Idle</div>'}
+            </div>
+            <div class="v-meta">Completed Responses</div>
+            ${renderDone(pyState.done)}
+          </div>
+        </div>
+        <div class="v-foot"><strong>Scenario:</strong> ${esc(presets[activePreset].note)}</div>`;
+
+      root.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => reset(b.dataset.p)));
+      root.querySelectorAll('[data-spd]').forEach(b => b.addEventListener('click', () => { speed = Number(b.dataset.spd); render(); }));
+      root.querySelectorAll('[data-fire]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.fire;
+        if (k === 'async_fast') enqueueBoth({ label: 'Live Async (10ms)', kind: 'async_fast', cpuTotal: 10, ioTotal: 0 });
+        else if (k === 'sync_cpu') enqueueBoth({ label: 'Live Sync CPU (2s)', kind: 'sync_cpu', cpuTotal: 2000, ioTotal: 0 });
+        else enqueueBoth({ label: 'Live Blocking I/O (1.5s)', kind: 'sync_io', cpuTotal: 10, ioTotal: 1490 });
+        render();
+      }));
+      root.querySelector('[data-act="play"]').addEventListener('click', () => {
+        if (isIdle()) reset(activePreset);
+        playing = !playing;
+        render();
+        if (playing) rafId = requestAnimationFrame(loop);
+      });
+      root.querySelector('[data-act="step"]').addEventListener('click', () => {
+        playing = false;
+        stepOnce();
+        render();
+      });
+      root.querySelector('[data-act="reset"]').addEventListener('click', () => reset(activePreset));
+    }
+
+    function loop() {
+      if (!playing) return;
+      for (let i = 0; i < speed; i++) {
+        stepOnce();
+        if (isIdle()) { playing = false; break; }
+      }
+      render();
+      if (playing) rafId = requestAnimationFrame(loop);
+    }
+
+    reset('sync_then_async');
+  }
+
   const registry = {
     'rag-embedding-plot': mountEmbeddingPlot,
     'rag-two-table-retriever': mountTwoTableRetriever,
@@ -1719,7 +2025,8 @@
     'guardrails-layers': mountGuardrailsLayers,
     'supervisor-orchestration': mountSupervisorOrchestration,
     'long-term-memory-store': mountLongTermMemoryStore,
-    'evaluation-experiment-loop': mountEvaluationExperimentLoop
+    'evaluation-experiment-loop': mountEvaluationExperimentLoop,
+    'fastapi-vs-nodejs-runtime': mountFastapiVsNodejsRuntime
   };
 
   document.querySelectorAll('.visual-box[data-visual]').forEach(el => {

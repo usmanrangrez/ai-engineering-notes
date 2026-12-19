@@ -9,6 +9,22 @@ An agent waits on model APIs, search services, tools, and databases. Async Pytho
 Putting `time.sleep(2)` or synchronous `requests.get(...)` inside an `async def` function freezes the entire event loop—no other coroutines can run until it finishes. Always use async-native libraries (`asyncio.sleep`, `httpx.AsyncClient`, LangChain's `ainvoke`/`astream`).
 :::
 
+## Runtime internals: FastAPI (Python) vs. Node.js (JS/TS)
+
+Both FastAPI (Uvicorn + `asyncio`) and Node.js (V8 + `libuv`) run an event loop on **Thread 1**, where `await` pauses non-blocking network/DB I/O so one thread serves hundreds of concurrent requests. The key difference shows up when a synchronous route runs:
+
+| Runtime behavior | Node.js (JS / TS) | FastAPI (Python + Uvicorn) |
+| --- | --- | --- |
+| **Async routes (`async`)** | Runs on Thread 1; `await` yields cleanly during network/DB I/O | Runs on Thread 1 (`asyncio`); `await` yields cleanly during network/DB I/O |
+| **Sync route handler** | Shares Thread 1 — once started, **nothing interrupts it** until completion | Plain `def` routes auto-offload to a **40-thread worker pool** (Threads 2..40) |
+| **Blocking I/O inside sync** | Freezes the entire server until done (`fs.readFileSync`) | Python **releases the GIL** immediately on I/O — Thread 1 runs at full speed |
+| **Heavy CPU loop inside sync** | Freezes all queued async callbacks until the loop finishes | GIL switches every **5 ms**, so fast `async def` routes still finish in ~15–20 ms |
+| **Multi-core scaling** | Multiple processes (PM2 / containers) + Load Balancer | `uvicorn --workers 4` (OS kernel routes port 8000 across 4 processes) + external DB (PostgreSQL, not RAM/SQLite) |
+
+::: visual fastapi-vs-nodejs-runtime | Interactive runtime simulator: FastAPI (event loop + 40-thread pool + 5 ms GIL) vs. Node.js (single JS call stack)
+Interactive FastAPI vs. Node.js runtime simulator (requires JavaScript): compare Sync 4s -> Fast Async 10ms, Async 10s I/O -> Sync 4s, Blocking I/O 2s, and 12 concurrent async waits on a shared 5 ms clock.
+:::
+
 ## Learn from the beginning
 **Prerequisite:** ordinary Python functions and function calls. No AI library is needed here. Your goal is to explain why two network requests can overlap without pretending that Python runs every instruction simultaneously.
 
